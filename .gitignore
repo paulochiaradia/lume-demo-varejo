@@ -1,0 +1,40 @@
+# Python & Ambientes Virtuais
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+ENV/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# CSVs sintéticos regeneráveis via seed
+pipeline/data/raw/*.csv
+pipeline/data/interim/
+!pipeline/data/raw/.gitkeep
+
+# Node, Vite & Front-end
+web/node_modules/
+web/dist/
+web/dist-ssr/
+*.local
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Segredos e ambiente local
+.env
+.env.*
+!.env.example
+
+# Editores e SO
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
