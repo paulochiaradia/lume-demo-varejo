@@ -7,12 +7,14 @@ from pydantic import BaseModel, ConfigDict, Field
 
 KpiStatus = Literal["positive", "warning", "critical", "neutral"]
 KpiUnit = Literal["BRL", "pct", "count", "min", "rating"]
+DeltaUnit = Literal["pct", "pp", "pts"]
 PillarType = Literal["finance", "menu", "operations", "geomarketing"]
 SeverityLevel = Literal["high", "medium", "low"]
 MenuQuadrant = Literal["star", "plowhorse", "puzzle", "dog"]
 OpportunityTag = Literal["core", "blue_ocean", "logistics_alert", "standard"]
 WaterfallStepType = Literal["revenue", "deduction", "subtotal", "profit"]
 MapLensId = Literal["revenue", "blue_ocean", "logistics"]
+ChartEventType = Literal["peak", "holiday", "commercial"]
 
 
 class StrictModel(BaseModel):
@@ -23,9 +25,10 @@ class StrictModel(BaseModel):
 
 
 class DashboardMetadata(StrictModel):
-    schema_version: str = Field(default="1.0.0")
+    schema_version: str = Field(default="2.0.0")
     generated_at: datetime
     brand_name: str
+    is_simulated: bool = Field(default=True)
     city: str
     state: str
     period_start: date
@@ -42,7 +45,9 @@ class KpiMetric(StrictModel):
     id: str
     label: str
     value: float
-    delta_pct: float | None = None
+    delta_value: float | None = None
+    delta_unit: DeltaUnit = Field(default="pct")
+    higher_is_better: bool = Field(default=True)
     unit: KpiUnit
     status: KpiStatus
     helper_text: str
@@ -51,28 +56,60 @@ class KpiMetric(StrictModel):
 class ExecutiveInsight(StrictModel):
     id: str
     pillar: PillarType
-    severity: SeverityLevel
+    urgency: SeverityLevel
+    impact_level: SeverityLevel
     title: str
     summary: str
     estimated_monthly_impact_brl: float = Field(ge=0)
+    proven_monthly_impact_brl: float = Field(default=0.0, ge=0)
+    hypothesis_monthly_impact_brl: float = Field(default=0.0, ge=0)
+    scenario_conservative_brl: float = Field(ge=0)
+    scenario_base_brl: float = Field(ge=0)
+    scenario_optimistic_brl: float = Field(ge=0)
+    methodology: str
     recommended_action: str
 
 
 class DailySeriesPoint(StrictModel):
     date: date
     gross_revenue: float
-    net_profit: float
+    contribution_margin: float
     orders: int = Field(ge=0)
     is_forecast: bool = False
     lower_bound: float | None = None
     upper_bound: float | None = None
 
 
+class ForecastSummary(StrictModel):
+    days: int = Field(gt=0)
+    start_date: date
+    end_date: date
+    total_projected_revenue_brl: float = Field(ge=0)
+    total_lower_bound_brl: float = Field(ge=0)
+    total_upper_bound_brl: float = Field(ge=0)
+    previous_period_revenue_brl: float = Field(ge=0)
+    delta_vs_previous_pct: float
+    holiday_note: str
+
+
+class ChartEvent(StrictModel):
+    date: date
+    label: str
+    event_type: ChartEventType
+
+
 class ExecutiveSection(StrictModel):
     kpis: list[KpiMetric]
-    recoverable_monthly_profit_brl: float = Field(ge=0)
+    monthly_contribution_baseline_brl: float = Field(ge=0)
+    recoverable_monthly_contribution_brl: float = Field(ge=0)
+    recoverable_monthly_conservative_brl: float = Field(ge=0)
+    recoverable_monthly_optimistic_brl: float = Field(ge=0)
+    recoverable_uplift_pct: float = Field(ge=0)
+    recoverable_annual_contribution_brl: float = Field(ge=0)
     insights: list[ExecutiveInsight]
     daily_series: list[DailySeriesPoint]
+    forecast_summary: ForecastSummary
+    chart_events: list[ChartEvent]
 
 
 # --- ABA 2: FINANÇAS & CANAIS ---
@@ -100,22 +137,25 @@ class ChannelPerformance(StrictModel):
     coupon_cost_total: float
     delivery_subsidy_total: float
     packaging_total: float
-    net_profit: float
-    net_margin_pct: float
-    profit_per_order: float
+    contribution_margin: float
+    contribution_margin_pct: float
+    contribution_per_order: float
     loss_making_orders_count: int = Field(ge=0)
     loss_making_orders_pct: float
 
 
 class MigrationSimulatorParams(StrictModel):
     monthly_ifood_orders: float = Field(ge=0)
-    ifood_avg_profit_per_order: float
-    whatsapp_avg_profit_per_order: float
+    ifood_avg_contribution_per_order: float
+    whatsapp_avg_contribution_per_order: float
     ifood_loss_orders_monthly_leak_brl: float = Field(ge=0)
     default_migration_pct: float = Field(default=25.0, ge=0, le=100)
 
 
 class FinanceSection(StrictModel):
+    monthly_gross_revenue_brl: float = Field(ge=0)
+    monthly_contribution_margin_brl: float = Field(ge=0)
+    default_fixed_costs_monthly_brl: float = Field(ge=0)
     dre_waterfall: list[WaterfallStep]
     channels: list[ChannelPerformance]
     simulator: MigrationSimulatorParams
@@ -136,10 +176,12 @@ class MenuItemMetric(StrictModel):
     ifood_margin_pct: float
     units_sold: int = Field(ge=0)
     revenue: float
-    total_profit: float
+    total_contribution: float
     prep_time_min: float
-    profit_per_prep_min: float
+    contribution_per_prep_min: float
     quadrant: MenuQuadrant
+    is_prep_bottleneck: bool = False
+    operational_tag: str | None = None
     recommendation: str
 
 
@@ -154,12 +196,16 @@ class CrossSellRule(StrictModel):
     overall_attachment_pct: float
     whatsapp_attachment_pct: float
     incremental_monthly_revenue_brl: float = Field(ge=0)
+    incremental_monthly_contribution_brl: float = Field(ge=0)
     suggested_action: str
 
 
 class MenuSection(StrictModel):
     avg_units_threshold: float
+    avg_unit_margin_brl_threshold: float
     avg_margin_pct_threshold: float
+    cross_sell_total_monthly_revenue_brl: float = Field(ge=0)
+    cross_sell_total_monthly_contribution_brl: float = Field(ge=0)
     items: list[MenuItemMetric]
     cross_sell_rules: list[CrossSellRule]
 
@@ -202,7 +248,13 @@ class OperationsSection(StrictModel):
     peak_cancel_rate_pct: float
     offpeak_cancel_rate_pct: float
     avg_rating: float
-    peak_lost_revenue_brl: float = Field(ge=0)
+    total_canceled_revenue_90d_brl: float = Field(ge=0)
+    peak_canceled_revenue_90d_brl: float = Field(ge=0)
+    over_60m_orders: int = Field(ge=0)
+    over_60m_cancel_rate_pct: float = Field(ge=0)
+    over_60m_avg_rating: float = Field(ge=0)
+    over_60m_canceled_revenue_90d_brl: float = Field(ge=0)
+    recoverable_monthly_contribution_brl: float = Field(ge=0)
     heatmap: list[HeatmapCell]
     delay_impact: list[DelayImpactBucket]
     bottleneck_items: list[BottleneckItem]
@@ -230,14 +282,16 @@ class NeighborhoodGeoMetric(StrictModel):
     current_penetration: float
     orders: int = Field(ge=0)
     gross_revenue: float
-    net_profit: float
+    contribution_margin: float
     avg_ticket: float
     delivery_fee_charged: float
     avg_courier_cost: float
     net_delivery_margin_per_order: float
     avg_delivery_min: float
     cancel_rate_pct: float
+    raw_blue_ocean_score: float
     blue_ocean_score: float
+    logistics_penalty_factor: float
     opportunity_tag: OpportunityTag
     recommended_action: str
 
@@ -255,6 +309,70 @@ class GeomarketingSection(StrictModel):
     neighborhoods: list[NeighborhoodGeoMetric]
 
 
+# --- ABA 6: PLANO DE CAMPANHA COM INFLUENCIADOR ---
+
+
+class WeekdayCapacityMetric(StrictModel):
+    weekday: int = Field(ge=0, le=6)
+    weekday_label: str
+    avg_daily_revenue_brl: float = Field(ge=0)
+    avg_daily_orders: float = Field(ge=0)
+    avg_prep_min: float = Field(ge=0)
+    cancel_rate_pct: float = Field(ge=0)
+    is_idle_capacity: bool
+
+
+class MonTueBenchmark(StrictModel):
+    mon_avg_revenue_brl: float = Field(ge=0)
+    tue_avg_revenue_brl: float = Field(ge=0)
+    wed_avg_revenue_brl: float = Field(ge=0)
+    sat_avg_revenue_brl: float = Field(ge=0)
+    extra_monthly_revenue_brl: float = Field(ge=0)
+    extra_monthly_contribution_brl: float = Field(ge=0)
+
+
+class PuzzleHeroItem(StrictModel):
+    item_id: str
+    name: str
+    category: str
+    unit_contribution_margin: float
+    margin_pct: float
+    units_sold: int = Field(ge=0)
+    suggested_angle: str
+
+
+class CampaignPlanItem(StrictModel):
+    id: str
+    title: str
+    target_days: str
+    target_neighborhood: str
+    hero_items: list[str]
+    coupon_code: str
+    utm_campaign: str
+    target_channel: str
+    target_monthly_orders: int = Field(ge=0)
+    estimated_monthly_contribution_brl: float = Field(ge=0)
+    rationale: str
+
+
+class CampaignRoiDefaults(StrictModel):
+    default_extra_orders_per_month: int = Field(ge=0)
+    default_campaign_cost_brl: float = Field(ge=0)
+    whatsapp_avg_contribution_per_order_brl: float
+    ifood_avg_contribution_per_order_brl: float
+    whatsapp_incremental_contribution_per_order_brl: float
+    sample_coupon_code: str
+    sample_utm_link: str
+
+
+class CampaignSection(StrictModel):
+    weekday_capacity: list[WeekdayCapacityMetric]
+    mon_tue_to_wed_benchmark: MonTueBenchmark
+    puzzle_hero_items: list[PuzzleHeroItem]
+    recommended_campaigns: list[CampaignPlanItem]
+    roi_defaults: CampaignRoiDefaults
+
+
 # --- PAYLOAD RAIZ ---
 
 
@@ -265,3 +383,4 @@ class DashboardPayload(StrictModel):
     menu: MenuSection
     operations: OperationsSection
     geomarketing: GeomarketingSection
+    campaign: CampaignSection

@@ -1,5 +1,5 @@
 store_location:
-  name: "Brava Artesanal - Unidade Centro/Nações"
+  name: "Brava Artesanal (Demo) - Unidade Centro/Nações"
   city: "Taubaté"
   state: "SP"
   lat: -23.0285
@@ -46,13 +46,13 @@ neighborhoods:
     name: "Esplanada Independência"
     lat: -23.0345
     lng: -45.5880
-    distance_km: 4.1
+    distance_km: 3.7
     delivery_fee: 9.00
-    avg_delivery_min: 31
+    avg_delivery_min: 28
     income_tier: "A"
-    potential_index: 91
-    current_penetration: 0.28   # Alto potencial, penetração ainda baixa
-    cancel_rate_base: 0.035
+    potential_index: 92
+    current_penetration: 0.27
+    cancel_rate_base: 0.032
 
   - id: "jardim-maria-augusta"
     name: "Jardim Maria Augusta"
@@ -75,7 +75,7 @@ neighborhoods:
     avg_delivery_min: 27
     income_tier: "A"
     potential_index: 90
-    current_penetration: 0.22   # Oceano Azul #1: perto, renda alta, pouca divulgação
+    current_penetration: 0.22
     cancel_rate_base: 0.030
 
   - id: "gurilandia"
@@ -87,7 +87,7 @@ neighborhoods:
     avg_delivery_min: 30
     income_tier: "B"
     potential_index: 86
-    current_penetration: 0.19   # Oceano Azul #2: alto volume residencial mal atendido
+    current_penetration: 0.19
     cancel_rate_base: 0.032
 
   - id: "estiva"
@@ -102,6 +102,18 @@ neighborhoods:
     current_penetration: 0.44
     cancel_rate_base: 0.034
 
+  - id: "cecap"
+    name: "Cecap"
+    lat: -23.0258
+    lng: -45.6095
+    distance_km: 5.5
+    delivery_fee: 9.00
+    avg_delivery_min: 37
+    income_tier: "B"
+    potential_index: 72
+    current_penetration: 0.38
+    cancel_rate_base: 0.052
+
   - id: "parque-senhor-do-bonfim"
     name: "Parque Senhor do Bonfim"
     lat: -23.0327
@@ -114,14 +126,14 @@ neighborhoods:
     current_penetration: 0.31
     cancel_rate_base: 0.055
 
-  - id: "quiririm-cecap"
-    name: "Quiririm / Cecap"
-    lat: -23.0272
-    lng: -45.6259
-    distance_km: 7.9
-    delivery_fee: 10.00         # Frete subprecificado para distância -> gera prejuízo e atraso
-    avg_delivery_min: 51
+  - id: "quiririm"
+    name: "Quiririm"
+    lat: -23.0278
+    lng: -45.6295
+    distance_km: 8.2
+    delivery_fee: 10.00
+    avg_delivery_min: 52
     income_tier: "B"
-    potential_index: 68
-    current_penetration: 0.36
+    potential_index: 66
+    current_penetration: 0.34
     cancel_rate_base: 0.095

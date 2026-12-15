@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from lume_pipeline.analytics.campaign import analyze_campaign
 from lume_pipeline.analytics.executive import analyze_executive
 from lume_pipeline.analytics.finance import analyze_finance
 from lume_pipeline.analytics.geomarketing import analyze_geomarketing
@@ -17,6 +18,7 @@ from lume_pipeline.generators.orders_generator import (
     generate_synthetic_datasets,
 )
 from lume_pipeline.models.config import load_domain_config
+from lume_pipeline.utils.formatting import fmt_brl, fmt_brl_compact, fmt_pct
 
 
 def run_pipeline(
@@ -40,11 +42,19 @@ def run_pipeline(
         operations=operations,
         geomarketing=geomarketing,
     )
+    campaign = analyze_campaign(
+        orders_df=orders_df,
+        config=config,
+        finance=finance,
+        menu=menu,
+        geomarketing=geomarketing,
+    )
 
     dates = pd.to_datetime(orders_df["order_date"])
     metadata = DashboardMetadata(
         generated_at=datetime.now(timezone.utc),
         brand_name=config.cardapio.metadata.brand_name,
+        is_simulated=True,
         city=config.bairros.store_location.city,
         state=config.bairros.store_location.state,
         period_start=dates.min().date(),
@@ -61,6 +71,7 @@ def run_pipeline(
         menu=menu,
         operations=operations,
         geomarketing=geomarketing,
+        campaign=campaign,
     )
 
     saved_path = export_dashboard_json(payload, output_path=output_json)
@@ -69,20 +80,24 @@ def run_pipeline(
 
 def main() -> None:
     payload, saved_path = run_pipeline()
+    ex = payload.executive
     size_kb = saved_path.stat().st_size / 1024.0
-    print(f"Pipeline concluído com sucesso -> {saved_path} ({size_kb:.1f} KB)")
+    print(f"Pipeline concluído -> {saved_path} ({size_kb:.1f} KB)")
     print(
-        f"Lucro mensal recuperável estimado: "
-        f"R$ {payload.executive.recoverable_monthly_profit_brl:,.2f}"
+        f"Contribuição recuperável (base): {fmt_brl(ex.recoverable_monthly_contribution_brl)}/mês "
+        f"(faixa {fmt_brl_compact(ex.recoverable_monthly_conservative_brl)} – "
+        f"{fmt_brl_compact(ex.recoverable_monthly_optimistic_brl)}) | "
+        f"+{fmt_pct(ex.recoverable_uplift_pct)} sobre margem mensal"
     )
     print(
-        f"Regras de cross-sell mineradas: {len(payload.menu.cross_sell_rules)} | "
-        f"Série diária + forecast: {len(payload.executive.daily_series)} dias"
+        f"Projeção 14d ({ex.forecast_summary.start_date} a {ex.forecast_summary.end_date}): "
+        f"{fmt_brl_compact(ex.forecast_summary.total_projected_revenue_brl)} "
+        f"({ex.forecast_summary.delta_vs_previous_pct:+.1f}% vs. 14d ant.)"
     )
-    for idx, insight in enumerate(payload.executive.insights, start=1):
+    for idx, ins in enumerate(ex.insights, start=1):
         print(
-            f"  {idx}. [{insight.pillar}] {insight.title} "
-            f"(+R$ {insight.estimated_monthly_impact_brl:,.2f}/mês)"
+            f"  {idx}. [{ins.pillar} | urgência={ins.urgency}, impacto={ins.impact_level}] "
+            f"{ins.title} -> {fmt_brl(ins.estimated_monthly_impact_brl)}/mês"
         )
 
 

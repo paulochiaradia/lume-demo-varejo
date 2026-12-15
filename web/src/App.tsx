@@ -4,25 +4,34 @@ import {
   ChefHat,
   Clock,
   DollarSign,
+  FlaskConical,
   MapPin,
-  TrendingUp,
+  Megaphone,
 } from "lucide-react";
 import { useDashboardData } from "./hooks/useDashboardData";
+import { CampaignTab } from "./tabs/CampaignTab";
 import { ExecutiveTab } from "./tabs/ExecutiveTab";
 import { FinanceTab } from "./tabs/FinanceTab";
 import { GeomarketingTab } from "./tabs/GeomarketingTab";
 import { MenuTab } from "./tabs/MenuTab";
 import { OperationsTab } from "./tabs/OperationsTab";
-import { formatBRL, formatShortDate } from "./utils/format";
+import { formatShortDate } from "./utils/format";
 
-type TabId = "executive" | "finance" | "menu" | "operations" | "geomarketing";
+type TabId =
+  | "executive"
+  | "finance"
+  | "menu"
+  | "operations"
+  | "geomarketing"
+  | "campaign";
 
 const TABS: { id: TabId; label: string; icon: typeof BarChart3 }[] = [
-  { id: "executive", label: "Visão Executiva", icon: BarChart3 },
-  { id: "finance", label: "Finanças & Canais", icon: DollarSign },
-  { id: "menu", label: "Cardápio & Cross-Sell", icon: ChefHat },
+  { id: "executive", label: "Executivo", icon: BarChart3 },
+  { id: "finance", label: "Finanças", icon: DollarSign },
+  { id: "menu", label: "Cardápio", icon: ChefHat },
   { id: "operations", label: "Operação", icon: Clock },
   { id: "geomarketing", label: "Geomarketing", icon: MapPin },
+  { id: "campaign", label: "Plano de Campanha", icon: Megaphone },
 ];
 
 export default function App() {
@@ -57,7 +66,15 @@ export default function App() {
     );
   }
 
-  const { metadata, executive, finance, menu, operations, geomarketing } = data;
+  const {
+    metadata,
+    executive,
+    finance,
+    menu,
+    operations,
+    geomarketing,
+    campaign,
+  } = data;
 
   return (
     <div className="min-h-screen bg-lume-surface pb-12">
@@ -65,11 +82,11 @@ export default function App() {
         <div className="mx-auto max-w-7xl px-4 py-3 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-lume-navy text-sm font-bold tracking-tight text-white">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-lume-navy text-sm font-bold tracking-tight text-white">
                 LU
               </div>
               <div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="text-sm font-bold tracking-wide text-lume-navy uppercase">
                     Lume
                   </span>
@@ -87,36 +104,44 @@ export default function App() {
               </div>
             </div>
 
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
-              <TrendingUp className="h-3.5 w-3.5" />+
-              {formatBRL(executive.recoverable_monthly_profit_brl)}/mês mapeados
-            </span>
+            {metadata.is_simulated && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-100 px-3 py-1 text-[11px] font-semibold text-slate-600">
+                <FlaskConical className="h-3.5 w-3.5 text-lume-navy" />
+                Dados simulados • demonstração
+              </span>
+            )}
           </div>
 
-          <nav
-            aria-label="Seções do painel"
-            className="mt-3 -mb-3 flex gap-1 overflow-x-auto pb-0.5"
-          >
-            {TABS.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2 text-xs font-medium transition-colors sm:text-sm ${
-                    isActive
-                      ? "border-lume-navy text-lume-navy"
-                      : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800"
-                  }`}
-                >
-                  <Icon className="h-4 w-4" />
-                  {tab.label}
-                </button>
-              );
-            })}
-          </nav>
+          <div className="relative mt-3 -mb-3">
+            <nav
+              aria-label="Seções do painel"
+              className="flex gap-1 overflow-x-auto pr-8 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              {TABS.map((tab) => {
+                const Icon = tab.icon;
+                const isActive = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2 text-xs font-medium transition-colors sm:text-sm ${
+                      isActive
+                        ? "border-lume-navy text-lume-navy"
+                        : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800"
+                    }`}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" />
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute top-0 right-0 bottom-0 w-8 bg-gradient-to-l from-white to-transparent sm:hidden"
+            />
+          </div>
         </div>
       </header>
 
@@ -136,6 +161,8 @@ export default function App() {
         {activeTab === "geomarketing" && (
           <GeomarketingTab geomarketing={geomarketing} />
         )}
+
+        {activeTab === "campaign" && <CampaignTab campaign={campaign} />}
       </main>
     </div>
   );

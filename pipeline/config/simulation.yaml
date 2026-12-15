@@ -94,6 +94,6 @@ anomalies:
   # 4. Ineficiência logística na zona distante (Quiririm/Cecap) + oportunidade em bairros próximos (Três Marias/Gurilândia)
   geo_imbalance:
     enabled: true
-    high_delay_neighborhoods: ["quiririm-cecap", "parque-senhor-do-bonfim"]
+    high_delay_neighborhoods: ["quiririm", "parque-senhor-do-bonfim", "cecap"]
     peak_delivery_delay_extra_min: 16
-    blue_ocean_neighborhoods: ["parque-tres-marias", "gurilandia", "esplanada-independencia"]
+    blue_ocean_neighborhoods: ["esplanada-independencia", "parque-tres-marias", "gurilandia"]

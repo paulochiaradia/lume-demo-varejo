@@ -29,11 +29,11 @@ export function ChannelComparisonChart({
 
           const ch = channels[idx];
           return [
-            `<div style="margin-bottom:4px"><strong>${ch.label}</strong> (${ch.orders} pedidos)</div>`,
+            `<div style="margin-bottom:4px"><strong>${ch.label}</strong> (${ch.orders.toLocaleString("pt-BR")} pedidos)</div>`,
             `<div>Faturamento: <strong>${formatBRL(ch.gross_revenue)}</strong> (${formatPct(ch.revenue_share_pct)})</div>`,
-            `<div>Lucro Líquido: <strong style="color:#34d399">${formatBRL(ch.net_profit)}</strong></div>`,
-            `<div>Margem Operacional: <strong style="color:#fbbf24">${formatPct(ch.net_margin_pct)}</strong></div>`,
-            `<div>Lucro/Pedido: <strong>${formatBRL(ch.profit_per_order)}</strong></div>`,
+            `<div>Margem de Contribuição: <strong style="color:#34d399">${formatBRL(ch.contribution_margin)}</strong></div>`,
+            `<div>Margem (%): <strong style="color:#fbbf24">${formatPct(ch.contribution_margin_pct)}</strong></div>`,
+            `<div>Contribuição/Pedido: <strong>${formatBRL(ch.contribution_per_order)}</strong></div>`,
           ].join("");
         },
       },
@@ -85,11 +85,11 @@ export function ChannelComparisonChart({
           data: channels.map((c) => c.gross_revenue),
         },
         {
-          name: "Lucro Operacional",
+          name: "Margem de Contribuição",
           type: "bar",
           barMaxWidth: 34,
           itemStyle: { color: "#059669", borderRadius: [4, 4, 0, 0] },
-          data: channels.map((c) => c.net_profit),
+          data: channels.map((c) => c.contribution_margin),
         },
         {
           name: "Margem (%)",
@@ -104,9 +104,12 @@ export function ChannelComparisonChart({
             color: "#b45309",
             fontWeight: 700,
             fontSize: 11,
-            formatter: "{c}%",
+            formatter: (params: unknown) => {
+              const val = Number((params as { value?: unknown }).value ?? 0);
+              return formatPct(val, 1);
+            },
           },
-          data: channels.map((c) => c.net_margin_pct),
+          data: channels.map((c) => c.contribution_margin_pct),
         },
       ],
     };
@@ -116,10 +119,10 @@ export function ChannelComparisonChart({
     <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
       <div className="mb-2">
         <h3 className="text-sm font-semibold text-lume-graphite uppercase tracking-wide">
-          Faturamento vs. Lucro Real por Canal
+          Faturamento vs. Margem de Contribuição por Canal
         </h3>
         <p className="text-xs text-slate-500">
-          O volume do marketplace mascara a diferença de rentabilidade frente ao canal próprio e balcão.
+          O volume do marketplace mascara a diferença de contribuição frente ao WhatsApp próprio e balcão.
         </p>
       </div>
       <EChartBox option={option} className="h-80 w-full" />

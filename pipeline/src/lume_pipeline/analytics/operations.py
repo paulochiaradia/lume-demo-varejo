@@ -25,9 +25,17 @@ WEEKDAY_LABELS = {
 def analyze_operations(
     orders_df: pd.DataFrame, items_df: pd.DataFrame, config: DomainConfig
 ) -> OperationsSection:
+    months = config.simulation.simulation.days / 30.0
     peak_cfg = config.simulation.anomalies.peak_kitchen_bottleneck
     hours = sorted(config.simulation.seasonality.hourly_weights.keys())
     items_map = config.items_by_id()
+
+    ok = orders_df[~orders_df["is_canceled"]]
+    avg_contrib_ratio = (
+        float(ok["net_profit"].sum() / ok["gross_revenue"].sum())
+        if ok["gross_revenue"].sum() > 0
+        else 0.35
+    )
 
     is_peak_mask = orders_df["weekday"].isin(peak_cfg.weekdays) & orders_df[
         "hour"
@@ -46,8 +54,27 @@ def analyze_operations(
     rated_all = orders_df["rating"].dropna()
     avg_rating = float(rated_all.mean()) if len(rated_all) > 0 else 0.0
 
-    peak_lost_rev = float(
+    total_canceled_rev_90d = float(
+        orders_df.loc[orders_df["is_canceled"], "gross_revenue"].sum()
+    )
+    peak_canceled_rev_90d = float(
         peak_df.loc[peak_df["is_canceled"], "gross_revenue"].sum()
+    )
+
+    over_60_df = orders_df[orders_df["total_time_min"] > 60.0]
+    over_60_orders = len(over_60_df)
+    over_60_cancel = (
+        float(over_60_df["is_canceled"].mean() * 100.0) if over_60_orders > 0 else 0.0
+    )
+    over_60_ratings = over_60_df["rating"].dropna()
+    over_60_rating = float(over_60_ratings.mean()) if len(over_60_ratings) > 0 else 0.0
+    over_60_canceled_rev = float(
+        over_60_df.loc[over_60_df["is_canceled"], "gross_revenue"].sum()
+    )
+
+    # Estimativa base: recuperar 55% dos cancelamentos do pico preservando a margem de contribuição média
+    recoverable_monthly_contrib = (
+        (peak_canceled_rev_90d / months) * 0.55 * avg_contrib_ratio
     )
 
     # --- HEATMAP DIA x HORA ---
@@ -173,7 +200,15 @@ def analyze_operations(
         peak_cancel_rate_pct=round(peak_cancel, 1),
         offpeak_cancel_rate_pct=round(offpeak_cancel, 1),
         avg_rating=round(avg_rating, 2),
-        peak_lost_revenue_brl=round(max(0.0, peak_lost_rev), 2),
+        total_canceled_revenue_90d_brl=round(max(0.0, total_canceled_rev_90d), 2),
+        peak_canceled_revenue_90d_brl=round(max(0.0, peak_canceled_rev_90d), 2),
+        over_60m_orders=over_60_orders,
+        over_60m_cancel_rate_pct=round(over_60_cancel, 1),
+        over_60m_avg_rating=round(over_60_rating, 2),
+        over_60m_canceled_revenue_90d_brl=round(max(0.0, over_60_canceled_rev), 2),
+        recoverable_monthly_contribution_brl=round(
+            max(0.0, recoverable_monthly_contrib), 2
+        ),
         heatmap=heatmap,
         delay_impact=delay_impact,
         bottleneck_items=bottlenecks[:5],
