@@ -1,0 +1,99 @@
+simulation:
+  seed: 42
+  start_date: "2026-09-15"
+  days: 90
+  base_daily_orders: 62
+  growth_trend_daily: 0.0012
+
+channels:
+  ifood:
+    label: "iFood"
+    share: 0.56
+    commission_rate: 0.23       # Plano entrega parceira/padrão ilustrativo
+    payment_fee_rate: 0.035
+    subsidized_coupon_prob: 0.32
+    subsidized_coupon_value: 10.00
+    courier_cost_per_km: 1.90
+
+  whatsapp_proprio:
+    label: "WhatsApp / Cardápio Próprio"
+    share: 0.24
+    commission_rate: 0.00
+    payment_fee_rate: 0.018     # Pix + maquininha
+    subsidized_coupon_prob: 0.08
+    subsidized_coupon_value: 5.00
+    courier_cost_per_km: 1.75
+
+  balcao_salao:
+    label: "Balcão / Salão"
+    share: 0.20
+    commission_rate: 0.00
+    payment_fee_rate: 0.022
+    subsidized_coupon_prob: 0.00
+    subsidized_coupon_value: 0.00
+    courier_cost_per_km: 0.00
+
+seasonality:
+  # 0 = Segunda, 6 = Domingo
+  weekday_multipliers:
+    0: 0.65
+    1: 0.72
+    2: 0.85
+    3: 0.95
+    4: 1.42   # Sexta
+    5: 1.55   # Sábado
+    6: 1.25   # Domingo
+
+  # Distribuição de horários de funcionamento (18h às 23h)
+  hourly_weights:
+    18: 0.08
+    19: 0.18
+    20: 0.29
+    21: 0.26
+    22: 0.13
+    23: 0.06
+
+anomalies:
+  # 1. Vazamento financeiro: pedidos no iFood com cupom + item de CMV alto (Costela / Combo Casal)
+  ifood_margin_leak:
+    enabled: true
+    target_channel: "ifood"
+    target_items: ["BRG-03", "CMB-02"]
+    extra_promo_discount_pct: 0.12
+    free_delivery_promo_prob: 0.45
+
+  # 2. Gargalo operacional: Sexta e Sábado entre 20h e 21h59
+  peak_kitchen_bottleneck:
+    enabled: true
+    weekdays: [4, 5]
+    hours: [20, 21]
+    bottleneck_items: ["BRG-03", "BRG-05", "CMB-02"]
+    extra_prep_delay_min: 19
+    cancel_rate_multiplier: 2.8
+    rating_penalty: 1.4
+
+  # 3. Afinidade de cesta (Market Basket) forte no salão/iFood, mas sub-explorada no WhatsApp
+  cross_sell_gap:
+    enabled: true
+    underexploited_channel: "whatsapp_proprio"
+    pairs:
+      - antecedent: "BRG-01"
+        consequent: "ACP-01"
+        lift_boost_prob: 0.52
+      - antecedent: "BRG-02"
+        consequent: "ACP-02"
+        lift_boost_prob: 0.58
+      - antecedent: "BRG-02"
+        consequent: "BEB-03"
+        lift_boost_prob: 0.41
+      - antecedent: "BRG-04"
+        consequent: "BEB-02"
+        lift_boost_prob: 0.46
+    whatsapp_attachment_penalty: 0.35   # Clientes no WhatsApp compram menos adicionais por falta de oferta ativa
+
+  # 4. Ineficiência logística na zona distante (Quiririm/Cecap) + oportunidade em bairros próximos (Três Marias/Gurilândia)
+  geo_imbalance:
+    enabled: true
+    high_delay_neighborhoods: ["quiririm-cecap", "parque-senhor-do-bonfim"]
+    peak_delivery_delay_extra_min: 16
+    blue_ocean_neighborhoods: ["parque-tres-marias", "gurilandia", "esplanada-independencia"]
