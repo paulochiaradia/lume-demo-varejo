@@ -9,6 +9,7 @@ from statsmodels.tsa.holtwinters import ExponentialSmoothing
 
 from lume_pipeline.domain.schemas import (
     ChartEvent,
+    CustomerBaseSummary,
     DailySeriesPoint,
     ExecutiveInsight,
     ExecutiveSection,
@@ -19,8 +20,11 @@ from lume_pipeline.domain.schemas import (
     KpiStatus,
     MenuSection,
     OperationsSection,
+    PaymentMethodMetric,
     SeverityLevel,
+    TopSellingItem,
 )
+from lume_pipeline.generators.orders_generator import PAYMENT_METHOD_CATALOG
 from lume_pipeline.models.config import DomainConfig
 from lume_pipeline.utils.formatting import (
     fmt_brl,
@@ -534,6 +538,83 @@ def analyze_executive(
         orders_df, forecast_days=14
     )
 
+    # --- BASE DE CLIENTES E RECOMPRA (90d) ---
+    cust_orders = ok.groupby("customer_id")["order_id"].count()
+    unique_customers = int(len(cust_orders))
+    repeat_customers = int((cust_orders >= 2).sum())
+    repeat_rate = (
+        (repeat_customers / unique_customers) * 100.0 if unique_customers > 0 else 0.0
+    )
+    avg_orders_per_cust = (
+        len(ok) / unique_customers if unique_customers > 0 else 0.0
+    )
+    first_purchase = ok.groupby("customer_id")["order_date_dt"].min()
+    new_last_30d = int((first_purchase >= recent_start).sum())
+
+    customer_summary = CustomerBaseSummary(
+        unique_customers=unique_customers,
+        repeat_customers=repeat_customers,
+        repeat_rate_pct=round(repeat_rate, 1),
+        avg_orders_per_customer=round(avg_orders_per_cust, 2),
+        new_customers_last_30d=new_last_30d,
+    )
+
+    # --- MEIOS DE PAGAMENTO ---
+    total_ok_orders = len(ok)
+    payment_methods: list[PaymentMethodMetric] = []
+    if total_ok_orders > 0 and "payment_method" in ok.columns:
+        pm_grouped = ok.groupby("payment_method", as_index=False).agg(
+            orders=("order_id", "count"),
+            gross_revenue=("gross_revenue", "sum"),
+            total_fees=("payment_fee_cost", "sum"),
+        )
+        for _, row in pm_grouped.iterrows():
+            pm_id = str(row["payment_method"])
+            meta = PAYMENT_METHOD_CATALOG.get(
+                pm_id,
+                {
+                    "label": pm_id,
+                    "short_label": pm_id,
+                    "settlement_label": "Padrão",
+                },
+            )
+            pm_orders = int(row["orders"])
+            pm_rev = float(row["gross_revenue"])
+            pm_fees = float(row["total_fees"])
+            eff_fee = (pm_fees / pm_rev * 100.0) if pm_rev > 0 else 0.0
+
+            payment_methods.append(
+                PaymentMethodMetric(
+                    method_id=pm_id,
+                    label=str(meta["label"]),
+                    short_label=str(meta["short_label"]),
+                    orders=pm_orders,
+                    order_share_pct=round((pm_orders / total_ok_orders) * 100.0, 1),
+                    gross_revenue=round(pm_rev, 2),
+                    revenue_share_pct=round((pm_rev / gross_total) * 100.0, 1)
+                    if gross_total > 0
+                    else 0.0,
+                    effective_fee_pct=round(eff_fee, 2),
+                    total_fees_brl=round(pm_fees, 2),
+                    settlement_label=str(meta["settlement_label"]),
+                )
+            )
+        payment_methods.sort(key=lambda x: x.gross_revenue, reverse=True)
+
+    # --- TOP 5 MAIS VENDIDOS ---
+    top_items = [
+        TopSellingItem(
+            item_id=item.item_id,
+            name=item.name,
+            category=item.category,
+            units_sold=item.units_sold,
+            revenue=item.revenue,
+            unit_contribution_margin=item.unit_contribution_margin,
+            quadrant=item.quadrant,
+        )
+        for item in sorted(menu.items, key=lambda m: m.units_sold, reverse=True)[:5]
+    ]
+
     return ExecutiveSection(
         kpis=kpis,
         monthly_contribution_baseline_brl=round(monthly_baseline, 2),
@@ -548,4 +629,7 @@ def analyze_executive(
         daily_series=daily_series,
         forecast_summary=forecast_summary,
         chart_events=chart_events,
+        customer_summary=customer_summary,
+        payment_methods=payment_methods,
+        top_items=top_items,
     )

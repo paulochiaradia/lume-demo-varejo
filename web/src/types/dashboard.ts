@@ -12,6 +12,7 @@ export type OpportunityTag =
 export type WaterfallStepType = "revenue" | "deduction" | "subtotal" | "profit";
 export type MapLensId = "revenue" | "blue_ocean" | "logistics";
 export type ChartEventType = "peak" | "holiday" | "commercial";
+export type ActionStatus = "winner" | "solid" | "needs_adjustment";
 
 export interface DashboardMetadata {
   schema_version: string;
@@ -86,6 +87,37 @@ export interface ChartEvent {
   event_type: ChartEventType;
 }
 
+export interface CustomerBaseSummary {
+  unique_customers: number;
+  repeat_customers: number;
+  repeat_rate_pct: number;
+  avg_orders_per_customer: number;
+  new_customers_last_30d: number;
+}
+
+export interface PaymentMethodMetric {
+  method_id: string;
+  label: string;
+  short_label: string;
+  orders: number;
+  order_share_pct: number;
+  gross_revenue: number;
+  revenue_share_pct: number;
+  effective_fee_pct: number;
+  total_fees_brl: number;
+  settlement_label: string;
+}
+
+export interface TopSellingItem {
+  item_id: string;
+  name: string;
+  category: string;
+  units_sold: number;
+  revenue: number;
+  unit_contribution_margin: number;
+  quadrant: MenuQuadrant;
+}
+
 export interface ExecutiveSection {
   kpis: KpiMetric[];
   monthly_contribution_baseline_brl: number;
@@ -98,6 +130,9 @@ export interface ExecutiveSection {
   daily_series: DailySeriesPoint[];
   forecast_summary: ForecastSummary;
   chart_events: ChartEvent[];
+  customer_summary: CustomerBaseSummary;
+  payment_methods: PaymentMethodMetric[];
+  top_items: TopSellingItem[];
 }
 
 // --- ABA 2: FINANÇAS & CANAIS ---
@@ -293,7 +328,10 @@ export interface GeomarketingSection {
   neighborhoods: NeighborhoodGeoMetric[];
 }
 
-// --- ABA 6: PLANO DE CAMPANHA COM INFLUENCIADOR ---
+
+// --- ABA 6: PLANO DE CAMPANHA & PARCEIROS ---
+
+export type CampaignOwnerRole = "Influenciador" | "Restaurante" | "Lume";
 
 export interface WeekdayCapacityMetric {
   weekday: number;
@@ -314,6 +352,16 @@ export interface MonTueBenchmark {
   extra_monthly_contribution_brl: number;
 }
 
+export interface CapacityCeiling {
+  safe_prep_threshold_min: number;
+  safe_hourly_orders_limit: number;
+  eligible_hours_label: string;
+  max_extra_orders_per_hour: number;
+  max_extra_orders_per_night: number;
+  max_extra_orders_per_week: number;
+  coupon_validity_rule: string;
+}
+
 export interface PuzzleHeroItem {
   item_id: string;
   name: string;
@@ -324,10 +372,17 @@ export interface PuzzleHeroItem {
   suggested_angle: string;
 }
 
+export interface CampaignRoleAssignment {
+  owner: CampaignOwnerRole;
+  responsibility: string;
+}
+
 export interface CampaignPlanItem {
   id: string;
   title: string;
   target_days: string;
+  valid_window: string;
+  format_label: string;
   target_neighborhood: string;
   hero_items: string[];
   coupon_code: string;
@@ -335,12 +390,32 @@ export interface CampaignPlanItem {
   target_channel: string;
   target_monthly_orders: number;
   estimated_monthly_contribution_brl: number;
+  owners: CampaignRoleAssignment[];
   rationale: string;
+}
+
+export interface CalendarSlot {
+  weekday_label: string;
+  campaign_short_title: string;
+  format_short: string;
+  coupon_code: string;
+  owner: CampaignOwnerRole;
+}
+
+export interface CalendarWeek {
+  week_number: number;
+  theme: string;
+  slots: CalendarSlot[];
 }
 
 export interface CampaignRoiDefaults {
   default_extra_orders_per_month: number;
   default_campaign_cost_brl: number;
+  default_coupon_discount_pct: number;
+  default_commission_per_order_brl: number;
+  default_organic_share_pct: number;
+  default_migrated_share_pct: number;
+  whatsapp_avg_ticket_brl: number;
   whatsapp_avg_contribution_per_order_brl: number;
   ifood_avg_contribution_per_order_brl: number;
   whatsapp_incremental_contribution_per_order_brl: number;
@@ -348,12 +423,67 @@ export interface CampaignRoiDefaults {
   sample_utm_link: string;
 }
 
+export interface SocialActionMetric {
+  id: string;
+  date: string;
+  weekday_label: string;
+  title: string;
+  format_label: string;
+  neighborhood: string;
+  promoted_items: string[];
+  coupon_code: string;
+  coupon_discount_pct: number;
+  spend_brl: number;
+  impressions: number;
+  clicks: number;
+  whatsapp_chats: number;
+  cpc_brl: number;
+  tracked_orders: number;
+  cost_per_order_brl: number;
+  conversion_rate_pct: number;
+  new_customers: number;
+  cost_per_new_customer_brl: number;
+  repeat_30d_customers: number;
+  repeat_30d_rate_pct: number;
+  revenue_generated_brl: number;
+  gross_contribution_before_coupon_brl: number;
+  coupon_discount_total_brl: number;
+  contribution_generated_brl: number;
+  net_profit_brl: number;
+  roi_multiple: number;
+  status: ActionStatus;
+  takeaway: string;
+}
+
+export interface SocialAttributionSummary {
+  total_actions: number;
+  total_spend_brl: number;
+  total_impressions: number;
+  total_clicks: number;
+  total_whatsapp_chats: number;
+  avg_cpc_brl: number;
+  total_tracked_orders: number;
+  avg_conversion_rate_pct: number;
+  total_new_customers: number;
+  avg_cost_per_new_customer_brl: number;
+  avg_repeat_30d_rate_pct: number;
+  total_revenue_brl: number;
+  total_coupon_discount_brl: number;
+  total_contribution_brl: number;
+  total_net_profit_brl: number;
+  blended_roi_multiple: number;
+}
+
 export interface CampaignSection {
   weekday_capacity: WeekdayCapacityMetric[];
   mon_tue_to_wed_benchmark: MonTueBenchmark;
+  capacity_ceiling: CapacityCeiling;
   puzzle_hero_items: PuzzleHeroItem[];
   recommended_campaigns: CampaignPlanItem[];
+  calendar_weeks: CalendarWeek[];
   roi_defaults: CampaignRoiDefaults;
+  attribution_summary: SocialAttributionSummary;
+  past_actions: SocialActionMetric[];
 }
 
 // --- PAYLOAD RAIZ ---

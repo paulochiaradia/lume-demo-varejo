@@ -12,11 +12,82 @@ from lume_pipeline.models.config import (
     NeighborhoodConfig,
 )
 
+# Catálogo único de meios de pagamento (compartilhado com analytics)
+PAYMENT_METHOD_CATALOG: dict[str, dict[str, str | float]] = {
+    "ifood_online": {
+        "label": "Pagamento Online (iFood)",
+        "short_label": "Online iFood",
+        "fee_rate": 0.032,
+        "settlement_label": "Repasse iFood",
+    },
+    "pix": {
+        "label": "Pix",
+        "short_label": "Pix",
+        "fee_rate": 0.004,
+        "settlement_label": "Na hora (D+0)",
+    },
+    "credit": {
+        "label": "Cartão de Crédito",
+        "short_label": "Crédito",
+        "fee_rate": 0.032,
+        "settlement_label": "30 dias (D+30)",
+    },
+    "debit": {
+        "label": "Cartão de Débito",
+        "short_label": "Débito",
+        "fee_rate": 0.015,
+        "settlement_label": "1 dia útil (D+1)",
+    },
+    "vr_va": {
+        "label": "Vale-Refeição (VR/VA)",
+        "short_label": "VR / VA",
+        "fee_rate": 0.065,
+        "settlement_label": "30 dias (D+30)",
+    },
+    "cash": {
+        "label": "Dinheiro",
+        "short_label": "Dinheiro",
+        "fee_rate": 0.0,
+        "settlement_label": "Na hora (D+0)",
+    },
+}
+
+CHANNEL_PAYMENT_MIX: dict[str, list[tuple[str, float]]] = {
+    "ifood": [
+        ("ifood_online", 0.86),
+        ("credit", 0.06),
+        ("debit", 0.03),
+        ("vr_va", 0.04),
+        ("cash", 0.01),
+    ],
+    "whatsapp_proprio": [
+        ("pix", 0.48),
+        ("credit", 0.28),
+        ("debit", 0.12),
+        ("vr_va", 0.06),
+        ("cash", 0.06),
+    ],
+    "balcao_salao": [
+        ("pix", 0.30),
+        ("credit", 0.32),
+        ("debit", 0.22),
+        ("vr_va", 0.10),
+        ("cash", 0.06),
+    ],
+}
+
 
 def _weighted_choice_idx(rng: np.random.Generator, weights: list[float]) -> int:
     arr = np.asarray(weights, dtype=float)
     probs = arr / arr.sum()
     return int(rng.choice(len(weights), p=probs))
+
+
+def _pick_payment_method(rng: np.random.Generator, channel_id: str) -> str:
+    mix = CHANNEL_PAYMENT_MIX.get(channel_id, CHANNEL_PAYMENT_MIX["balcao_salao"])
+    methods = [m for m, _ in mix]
+    weights = [w for _, w in mix]
+    return methods[_weighted_choice_idx(rng, weights)]
 
 
 def _build_basket(
@@ -106,7 +177,6 @@ def generate_synthetic_datasets(
     hour_weights = [config.simulation.seasonality.hourly_weights[h] for h in hours]
 
     neighborhoods: list[NeighborhoodConfig] = config.bairros.neighborhoods
-    # Demanda observada reflete potencial multiplicado pela penetração atual
     neighborhood_weights = [
         nb.potential_index * nb.current_penetration for nb in neighborhoods
     ]
@@ -117,7 +187,9 @@ def generate_synthetic_datasets(
 
     order_rows: list[dict] = []
     item_rows: list[dict] = []
+    customer_pool: list[str] = []
     order_seq = 1
+    customer_seq = 1
 
     for day_offset in range(sim.days):
         current_date = sim.start_date + timedelta(days=day_offset)
@@ -127,10 +199,23 @@ def generate_synthetic_datasets(
 
         expected_orders = sim.base_daily_orders * weekday_mult * trend_mult
         daily_orders = max(10, int(rng.poisson(expected_orders)))
+        repeat_prob = 0.62 * min(1.0, day_offset / 35.0)
 
         for _ in range(daily_orders):
             order_id = f"ORD-{order_seq:06d}"
             order_seq += 1
+
+            # Recorrência realista: base fiel concentra parte das recompras
+            if customer_pool and rng.random() < repeat_prob:
+                if rng.random() < 0.50:
+                    loyal_cap = max(1, int(len(customer_pool) * 0.35))
+                    customer_id = customer_pool[int(rng.integers(0, loyal_cap))]
+                else:
+                    customer_id = customer_pool[int(rng.integers(0, len(customer_pool)))]
+            else:
+                customer_id = f"CUST-{customer_seq:05d}"
+                customer_seq += 1
+                customer_pool.append(customer_id)
 
             hour = hours[_weighted_choice_idx(rng, hour_weights)]
             minute = int(rng.integers(0, 60))
@@ -147,6 +232,9 @@ def generate_synthetic_datasets(
             channel_id = channel_ids[_weighted_choice_idx(rng, channel_weights)]
             channel_cfg = config.simulation.channels[channel_id]
             is_delivery = channel_id != "balcao_salao"
+
+            payment_method = _pick_payment_method(rng, channel_id)
+            payment_fee_rate = float(PAYMENT_METHOD_CATALOG[payment_method]["fee_rate"])
 
             nb: NeighborhoodConfig | None = None
             if is_delivery:
@@ -247,7 +335,7 @@ def generate_synthetic_datasets(
             gross_revenue = round(items_gross_revenue + delivery_fee_charged, 2)
             net_billed = max(0.0, gross_revenue - promo_discount - coupon_cost)
             commission_cost = round(gross_revenue * channel_cfg.commission_rate, 2)
-            payment_fee_cost = round(net_billed * channel_cfg.payment_fee_rate, 2)
+            payment_fee_cost = round(net_billed * payment_fee_rate, 2)
             delivery_subsidy = round(max(0.0, courier_cost - delivery_fee_charged), 2)
 
             net_profit = round(
@@ -321,11 +409,13 @@ def generate_synthetic_datasets(
             order_rows.append(
                 {
                     "order_id": order_id,
+                    "customer_id": customer_id,
                     "order_datetime": order_dt.isoformat(),
                     "order_date": current_date.isoformat(),
                     "weekday": weekday,
                     "hour": hour,
                     "channel_id": channel_id,
+                    "payment_method": payment_method,
                     "neighborhood_id": nb.id if nb is not None else None,
                     "distance_km": distance_km,
                     "is_canceled": is_canceled,
