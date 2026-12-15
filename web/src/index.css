@@ -31,3 +31,15 @@
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+@media print {
+  header,
+  nav,
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+  }
+}

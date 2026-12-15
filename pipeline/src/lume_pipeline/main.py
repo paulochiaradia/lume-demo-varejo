@@ -47,8 +47,9 @@ def run_pipeline(
         config=config,
         finance=finance,
         menu=menu,
+        operations=operations,
         geomarketing=geomarketing,
-    )
+    )campaignFormulas.ts
 
     dates = pd.to_datetime(orders_df["order_date"])
     metadata = DashboardMetadata(

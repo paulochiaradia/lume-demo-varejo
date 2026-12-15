@@ -16,9 +16,10 @@ interface WeekdayCapacityChartProps {
 
 export function WeekdayCapacityChart({ days }: WeekdayCapacityChartProps) {
   const option = useMemo<EChartsOption>(() => {
-    return {
+    const opt: EChartsOption = {
       tooltip: {
         trigger: "axis",
+        confine: true,
         axisPointer: { type: "shadow" },
         backgroundColor: "#0f172a",
         borderColor: "#1e293b",
@@ -38,58 +39,62 @@ export function WeekdayCapacityChart({ days }: WeekdayCapacityChartProps) {
 
           return [
             `<div style="margin-bottom:4px"><strong>${d.weekday_label}</strong> • ${status}</div>`,
-            `<div>Receita média/dia: <strong>${formatBRL(d.avg_daily_revenue_brl)}</strong></div>`,
-            `<div>Pedidos médios/dia: <strong>${formatNum(d.avg_daily_orders, 1)}</strong></div>`,
+            `<div>Faturamento médio: <strong>${formatBRL(d.avg_daily_revenue_brl)}</strong></div>`,
+            `<div>Pedidos por dia: <strong>${formatNum(d.avg_daily_orders, 0)}</strong></div>`,
             `<div>Preparo médio: <strong>${formatMin(d.avg_prep_min)}</strong></div>`,
-            `<div>Cancelamento: <strong>${formatPct(d.cancel_rate_pct)}</strong></div>`,
+            `<div>Cancelamentos: <strong>${formatPct(d.cancel_rate_pct)}</strong></div>`,
           ].join("");
         },
       },
       legend: {
         top: 0,
         left: 0,
-        textStyle: { color: "#475569", fontSize: 12 },
+        itemWidth: 12,
+        itemHeight: 8,
+        textStyle: { color: "#475569", fontSize: 11 },
       },
       grid: {
-        top: 40,
-        left: 8,
-        right: 12,
-        bottom: 16,
+        top: 38,
+        left: 6,
+        right: 8,
+        bottom: 18,
         containLabel: true,
       },
       xAxis: {
         type: "category",
         data: days.map((d) => d.weekday_label),
         axisLine: { lineStyle: { color: "#cbd5e1" } },
-        axisLabel: { color: "#475569", fontSize: 11 },
+        axisTick: { show: false },
+        axisLabel: { color: "#475569", fontSize: 11, fontWeight: 600 },
       },
       yAxis: [
         {
           type: "value",
+          splitNumber: 4,
           splitLine: { lineStyle: { color: "#e2e8f0", type: "dashed" } },
           axisLabel: {
             color: "#64748b",
-            fontSize: 11,
+            fontSize: 10,
             formatter: (val: number) => formatBRLCompact(val),
           },
         },
         {
           type: "value",
-          name: "Prep. (min)",
-          nameTextStyle: { color: "#d97706", fontSize: 11 },
+          name: "Preparo",
+          nameTextStyle: { color: "#d97706", fontSize: 10 },
           splitLine: { show: false },
           axisLabel: {
             color: "#d97706",
-            fontSize: 11,
-            formatter: "{value}m",
+            fontSize: 10,
+            formatter: "{value} min",
           },
         },
       ],
       series: [
         {
-          name: "Receita Média / Dia",
+          name: "Faturamento / dia",
           type: "bar",
-          barMaxWidth: 38,
+          barMaxWidth: 30,
           data: days.map((d) => ({
             value: d.avg_daily_revenue_brl,
             itemStyle: {
@@ -98,36 +103,36 @@ export function WeekdayCapacityChart({ days }: WeekdayCapacityChartProps) {
                 : d.weekday === 4 || d.weekday === 5
                   ? "#e11d48"
                   : "#004080",
-              borderRadius: [4, 4, 0, 0],
+              borderRadius: [5, 5, 0, 0],
             },
           })),
         },
         {
-          name: "Preparo Médio (min)",
+          name: "Preparo médio",
           type: "line",
           yAxisIndex: 1,
-          symbolSize: 7,
+          symbolSize: 6,
           lineStyle: { color: "#d97706", width: 2.2 },
           itemStyle: { color: "#d97706" },
           data: days.map((d) => d.avg_prep_min),
         },
       ],
     };
+    return opt;
   }, [days]);
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
-      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-        <div>
-          <h3 className="text-sm font-semibold text-lume-graphite uppercase tracking-wide">
-            Onde o Influenciador Entra: Capacidade Ociosa vs. Pico
-          </h3>
-          <p className="text-xs text-slate-500">
-            Verde (Seg–Qua): cozinha folgada com espaço para crescer sem atrasos • Vermelho (Sex–Sáb): chapa saturada.
-          </p>
-        </div>
+    <section className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs sm:p-5">
+      <div className="mb-2">
+        <h3 className="text-sm font-bold text-slate-900">
+          Quando divulgar: folga na cozinha vs. pico
+        </h3>
+        <p className="text-xs text-slate-500">
+          Verde (Seg–Qua): espaço para crescer sem atrasos • Vermelho (Sex–Sáb):
+          chapa no limite.
+        </p>
       </div>
-      <EChartBox option={option} className="h-76 w-full" />
+      <EChartBox option={option} className="h-56 w-full sm:h-64" />
     </section>
   );
 }

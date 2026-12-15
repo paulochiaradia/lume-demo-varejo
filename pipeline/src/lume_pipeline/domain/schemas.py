@@ -15,7 +15,7 @@ OpportunityTag = Literal["core", "blue_ocean", "logistics_alert", "standard"]
 WaterfallStepType = Literal["revenue", "deduction", "subtotal", "profit"]
 MapLensId = Literal["revenue", "blue_ocean", "logistics"]
 ChartEventType = Literal["peak", "holiday", "commercial"]
-
+ActionStatus = Literal["winner", "solid", "needs_adjustment"]
 
 class StrictModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -344,6 +344,9 @@ class GeomarketingSection(StrictModel):
 # --- ABA 6: PLANO DE CAMPANHA COM INFLUENCIADOR ---
 
 
+# --- ABA 6: PLANO DE CAMPANHA & PARCEIROS ---
+
+
 class WeekdayCapacityMetric(StrictModel):
     weekday: int = Field(ge=0, le=6)
     weekday_label: str
@@ -363,6 +366,16 @@ class MonTueBenchmark(StrictModel):
     extra_monthly_contribution_brl: float = Field(ge=0)
 
 
+class CapacityCeiling(StrictModel):
+    safe_prep_threshold_min: float = Field(gt=0)
+    safe_hourly_orders_limit: float = Field(ge=0)
+    eligible_hours_label: str
+    max_extra_orders_per_hour: int = Field(ge=0)
+    max_extra_orders_per_night: int = Field(ge=0)
+    max_extra_orders_per_week: int = Field(ge=0)
+    coupon_validity_rule: str
+
+
 class PuzzleHeroItem(StrictModel):
     item_id: str
     name: str
@@ -373,10 +386,17 @@ class PuzzleHeroItem(StrictModel):
     suggested_angle: str
 
 
+class CampaignRoleAssignment(StrictModel):
+    owner: Literal["Influenciador", "Restaurante", "Lume"]
+    responsibility: str
+
+
 class CampaignPlanItem(StrictModel):
     id: str
     title: str
     target_days: str
+    valid_window: str
+    format_label: str
     target_neighborhood: str
     hero_items: list[str]
     coupon_code: str
@@ -384,12 +404,32 @@ class CampaignPlanItem(StrictModel):
     target_channel: str
     target_monthly_orders: int = Field(ge=0)
     estimated_monthly_contribution_brl: float = Field(ge=0)
+    owners: list[CampaignRoleAssignment]
     rationale: str
+
+
+class CalendarSlot(StrictModel):
+    weekday_label: str
+    campaign_short_title: str
+    format_short: str
+    coupon_code: str
+    owner: Literal["Influenciador", "Restaurante", "Lume"]
+
+
+class CalendarWeek(StrictModel):
+    week_number: int = Field(ge=1, le=4)
+    theme: str
+    slots: list[CalendarSlot]
 
 
 class CampaignRoiDefaults(StrictModel):
     default_extra_orders_per_month: int = Field(ge=0)
     default_campaign_cost_brl: float = Field(ge=0)
+    default_coupon_discount_pct: float = Field(ge=0, le=50)
+    default_commission_per_order_brl: float = Field(ge=0)
+    default_organic_share_pct: float = Field(ge=0, le=100)
+    default_migrated_share_pct: float = Field(ge=0, le=100)
+    whatsapp_avg_ticket_brl: float = Field(ge=0)
     whatsapp_avg_contribution_per_order_brl: float
     ifood_avg_contribution_per_order_brl: float
     whatsapp_incremental_contribution_per_order_brl: float
@@ -397,12 +437,67 @@ class CampaignRoiDefaults(StrictModel):
     sample_utm_link: str
 
 
+class SocialActionMetric(StrictModel):
+    id: str
+    date: date
+    weekday_label: str
+    title: str
+    format_label: str
+    neighborhood: str
+    promoted_items: list[str]
+    coupon_code: str
+    coupon_discount_pct: float = Field(ge=0)
+    spend_brl: float = Field(ge=0)
+    impressions: int = Field(ge=0)
+    clicks: int = Field(ge=0)
+    whatsapp_chats: int = Field(ge=0)
+    cpc_brl: float = Field(ge=0)
+    tracked_orders: int = Field(ge=0)
+    cost_per_order_brl: float = Field(ge=0)
+    conversion_rate_pct: float = Field(ge=0)
+    new_customers: int = Field(ge=0)
+    cost_per_new_customer_brl: float = Field(ge=0)
+    repeat_30d_customers: int = Field(ge=0)
+    repeat_30d_rate_pct: float = Field(ge=0)
+    revenue_generated_brl: float = Field(ge=0)
+    gross_contribution_before_coupon_brl: float = Field(ge=0)
+    coupon_discount_total_brl: float = Field(ge=0)
+    contribution_generated_brl: float
+    net_profit_brl: float
+    roi_multiple: float
+    status: ActionStatus
+    takeaway: str
+
+
+class SocialAttributionSummary(StrictModel):
+    total_actions: int = Field(ge=0)
+    total_spend_brl: float = Field(ge=0)
+    total_impressions: int = Field(ge=0)
+    total_clicks: int = Field(ge=0)
+    total_whatsapp_chats: int = Field(ge=0)
+    avg_cpc_brl: float = Field(ge=0)
+    total_tracked_orders: int = Field(ge=0)
+    avg_conversion_rate_pct: float = Field(ge=0)
+    total_new_customers: int = Field(ge=0)
+    avg_cost_per_new_customer_brl: float = Field(ge=0)
+    avg_repeat_30d_rate_pct: float = Field(ge=0)
+    total_revenue_brl: float = Field(ge=0)
+    total_coupon_discount_brl: float = Field(ge=0)
+    total_contribution_brl: float
+    total_net_profit_brl: float
+    blended_roi_multiple: float
+
+
 class CampaignSection(StrictModel):
     weekday_capacity: list[WeekdayCapacityMetric]
     mon_tue_to_wed_benchmark: MonTueBenchmark
+    capacity_ceiling: CapacityCeiling
     puzzle_hero_items: list[PuzzleHeroItem]
     recommended_campaigns: list[CampaignPlanItem]
+    calendar_weeks: list[CalendarWeek]
     roi_defaults: CampaignRoiDefaults
+    attribution_summary: SocialAttributionSummary
+    past_actions: list[SocialActionMetric]
 
 
 # --- PAYLOAD RAIZ ---

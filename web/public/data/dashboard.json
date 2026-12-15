@@ -1,7 +1,7 @@
 {
   "metadata": {
     "schema_version": "2.0.0",
-    "generated_at": "2026-12-15T16:25:19.958212Z",
+    "generated_at": "2026-12-15T17:22:30.624234Z",
     "brand_name": "Brava Artesanal",
     "is_simulated": true,
     "city": "Taubaté",
@@ -2683,6 +2683,15 @@
       "extra_monthly_revenue_brl": 6758.13,
       "extra_monthly_contribution_brl": 2446.97
     },
+    "capacity_ceiling": {
+      "safe_prep_threshold_min": 15.0,
+      "safe_hourly_orders_limit": 22.6,
+      "eligible_hours_label": "Seg a Qua • 18h às 24h",
+      "max_extra_orders_per_hour": 15,
+      "max_extra_orders_per_night": 89,
+      "max_extra_orders_per_week": 267,
+      "coupon_validity_rule": "Cupons válidos exclusivamente em Seg a Qua • 18h às 24h (faixas com preparo médio ≤ 15 min)."
+    },
     "puzzle_hero_items": [
       {
         "item_id": "BRG-04",
@@ -2691,7 +2700,7 @@
         "unit_contribution_margin": 25.88,
         "margin_pct": 71.7,
         "units_sold": 621,
-        "suggested_angle": "Reel de bastidores na chapa + oferta exclusiva no WhatsApp (seg–qua)."
+        "suggested_angle": "Reel de bastidores na chapa com oferta exclusiva no WhatsApp (seg–qua)."
       },
       {
         "item_id": "SOB-01",
@@ -2700,7 +2709,7 @@
         "unit_contribution_margin": 18.05,
         "margin_pct": 71.5,
         "units_sold": 448,
-        "suggested_angle": "Stories de sobremesa compartilhável para elevar o ticket médio no meio da semana."
+        "suggested_angle": "Stories de sobremesa compartilhável para elevar o ticket no meio da semana."
       },
       {
         "item_id": "BEB-02",
@@ -2709,7 +2718,7 @@
         "unit_contribution_margin": 13.67,
         "margin_pct": 82.5,
         "units_sold": 507,
-        "suggested_angle": "Close visual refrescante como upsell com margem acima de 80%."
+        "suggested_angle": "Close visual refrescante como adicional de alta margem."
       },
       {
         "item_id": "SOB-02",
@@ -2718,67 +2727,385 @@
         "unit_contribution_margin": 10.75,
         "margin_pct": 68.7,
         "units_sold": 276,
-        "suggested_angle": "Stories de sobremesa compartilhável para elevar o ticket médio no meio da semana."
+        "suggested_angle": "Stories de sobremesa compartilhável para elevar o ticket no meio da semana."
       }
     ],
     "recommended_campaigns": [
       {
         "id": "camp-seg-ter-esplanada",
-        "title": "Segunda & Terça do Canal Próprio (Ociosidade + Oceano Azul)",
-        "target_days": "Segunda e Terça (18h–22h)",
+        "title": "Segunda & Terça no Canal Próprio",
+        "target_days": "Seg e Ter",
+        "valid_window": "Seg a Qua • 18h às 24h",
+        "format_label": "Reel de bastidores + Stories com link",
         "target_neighborhood": "Esplanada Independência e entorno",
         "hero_items": [
           "Chicken Crispy Mel & Mostarda",
           "Soda Italiana Frutas Vermelhas"
         ],
         "coupon_code": "LUME-SEG10",
-        "utm_campaign": "influenciador_seg_ter_esplanada",
-        "target_channel": "WhatsApp / Cardápio Próprio",
+        "utm_campaign": "parceiro_seg_ter_esplanada",
+        "target_channel": "WhatsApp Próprio",
         "target_monthly_orders": 70,
-        "estimated_monthly_contribution_brl": 2468.9,
-        "rationale": "Segunda e terça operam com metade da demanda de sábado e preparo folgado; Esplanada Independência lidera o score Oceano Azul ajustado (56,7) com entrega de 28 min e penetração de 27%."
+        "estimated_monthly_contribution_brl": 1973.09,
+        "owners": [
+          {
+            "owner": "Influenciador",
+            "responsibility": "Gravar reel na chapa e subir stories às 17h30"
+          },
+          {
+            "owner": "Restaurante",
+            "responsibility": "Responder WhatsApp em até 2 min e validar cupom"
+          },
+          {
+            "owner": "Lume",
+            "responsibility": "Fechar funil, margem após cupom e recompra em 30d"
+          }
+        ],
+        "rationale": "Foca nos dias mais vazios e no bairro líder do mapa (Esplanada Independência, entrega de 28 min), já descontando cupom de 10%."
       },
       {
         "id": "camp-qua-combo-puzzle",
-        "title": "Quarta Gourmet — Combo Margem Alta no WhatsApp",
-        "target_days": "Quarta-feira (18h–22h)",
-        "target_neighborhood": "Parque Três Marias (pedido mínimo R$ 55)",
+        "title": "Quarta Combo Margem Alta",
+        "target_days": "Quarta-feira",
+        "valid_window": "Seg a Qua • 18h às 24h",
+        "format_label": "Stories degustação + Tráfego local",
+        "target_neighborhood": "Parque Três Marias (mín. R$ 55)",
         "hero_items": [
           "Onion Rings Artesanais",
           "Brownie Quente com Sorvete"
         ],
-        "coupon_code": "LUME-QUAHERO",
-        "utm_campaign": "influenciador_qua_combo_puzzle",
-        "target_channel": "WhatsApp / Cardápio Próprio",
+        "coupon_code": "LUME-QUA10",
+        "utm_campaign": "parceiro_qua_combo_margem",
+        "target_channel": "WhatsApp Próprio",
         "target_monthly_orders": 50,
-        "estimated_monthly_contribution_brl": 1763.5,
-        "rationale": "Promove itens puzzle de alta margem com pedido mínimo para diluir o frete em Parque Três Marias (saldo atual de R$ 0,26/pedido) sem pressionar a chapa de sexta e sábado."
+        "estimated_monthly_contribution_brl": 1409.35,
+        "owners": [
+          {
+            "owner": "Influenciador",
+            "responsibility": "Sequência de stories destacando crocância e sobremesa"
+          },
+          {
+            "owner": "Restaurante",
+            "responsibility": "Aplicar pedido mínimo R$ 55 e oferta de adicional"
+          },
+          {
+            "owner": "Lume",
+            "responsibility": "Monitorar saldo de frete e ticket médio do bairro"
+          }
+        ],
+        "rationale": "Gira itens de alta margem unitária com pedido mínimo para proteger o frete em Parque Três Marias sem encostar no pico de sexta e sábado."
       },
       {
         "id": "camp-migracao-vip-core",
-        "title": "Resgate VIP — Do iFood para o WhatsApp no Core",
-        "target_days": "Segunda a Quinta",
+        "title": "Resgate VIP — Do iFood ao WhatsApp",
+        "target_days": "Seg a Qua",
+        "valid_window": "Seg a Qua • 18h às 24h",
+        "format_label": "Stories + Encarte QR na sacola",
         "target_neighborhood": "Jardim das Nações e Centro",
         "hero_items": [
           "Soda Italiana Frutas Vermelhas",
           "Brava Duplo Bacon"
         ],
-        "coupon_code": "LUME-VIPWPP",
-        "utm_campaign": "influenciador_vip_whatsapp_core",
-        "target_channel": "WhatsApp / Cardápio Próprio",
+        "coupon_code": "LUME-VIP10",
+        "utm_campaign": "parceiro_vip_whatsapp_core",
+        "target_channel": "WhatsApp Próprio",
         "target_monthly_orders": 80,
-        "estimated_monthly_contribution_brl": 1204.0,
-        "rationale": "Na base consolidada (Jardim das Nações/Centro, entrega em ~19 min), cada pedido migrado do iFood para o WhatsApp gera +R$ 15,05 extras de contribuição sem custo adicional de cozinha."
+        "estimated_monthly_contribution_brl": 637.36,
+        "owners": [
+          {
+            "owner": "Restaurante",
+            "responsibility": "Enviar encarte QR nos pedidos do iFood e ativar cupom"
+          },
+          {
+            "owner": "Influenciador",
+            "responsibility": "Reforçar vantagem de pedir direto no WhatsApp (seg–qua)"
+          },
+          {
+            "owner": "Lume",
+            "responsibility": "Medir migração de clientes e recompra sem cupom"
+          }
+        ],
+        "rationale": "Na base próxima (Jardim das Nações/Centro), o cupom de 10% paga a primeira migração e os pedidos seguintes preservam +R$ 15,05 em margem de contribuição."
+      }
+    ],
+    "calendar_weeks": [
+      {
+        "week_number": 1,
+        "theme": "Aquecimento e primeiro teste no canal próprio",
+        "slots": [
+          {
+            "weekday_label": "Seg",
+            "campaign_short_title": "Resgate VIP Core",
+            "format_short": "Encarte QR",
+            "coupon_code": "LUME-VIP10",
+            "owner": "Restaurante"
+          },
+          {
+            "weekday_label": "Ter",
+            "campaign_short_title": "Chicken Crispy",
+            "format_short": "Reel + Stories",
+            "coupon_code": "LUME-SEG10",
+            "owner": "Influenciador"
+          },
+          {
+            "weekday_label": "Qua",
+            "campaign_short_title": "Combo Margem Alta",
+            "format_short": "Stories + Boost",
+            "coupon_code": "LUME-QUA10",
+            "owner": "Influenciador"
+          }
+        ]
+      },
+      {
+        "week_number": 2,
+        "theme": "Otimização por bairro e checagem do funil",
+        "slots": [
+          {
+            "weekday_label": "Seg",
+            "campaign_short_title": "Segunda WhatsApp",
+            "format_short": "Stories link",
+            "coupon_code": "LUME-SEG10",
+            "owner": "Influenciador"
+          },
+          {
+            "weekday_label": "Ter",
+            "campaign_short_title": "Revisão CPC/Chat",
+            "format_short": "Painel Lume",
+            "coupon_code": "LUME-SEG10",
+            "owner": "Lume"
+          },
+          {
+            "weekday_label": "Qua",
+            "campaign_short_title": "Quarta Sobremesa",
+            "format_short": "Stories",
+            "coupon_code": "LUME-QUA10",
+            "owner": "Influenciador"
+          }
+        ]
+      },
+      {
+        "week_number": 3,
+        "theme": "Escala controlada dentro do teto da cozinha",
+        "slots": [
+          {
+            "weekday_label": "Seg",
+            "campaign_short_title": "Resgate VIP Core",
+            "format_short": "Lista WhatsApp",
+            "coupon_code": "LUME-VIP10",
+            "owner": "Restaurante"
+          },
+          {
+            "weekday_label": "Ter",
+            "campaign_short_title": "Esplanada Foco",
+            "format_short": "Reel bastidor",
+            "coupon_code": "LUME-SEG10",
+            "owner": "Influenciador"
+          },
+          {
+            "weekday_label": "Qua",
+            "campaign_short_title": "Combo + Soda",
+            "format_short": "Tráfego local",
+            "coupon_code": "LUME-QUA10",
+            "owner": "Influenciador"
+          }
+        ]
+      },
+      {
+        "week_number": 4,
+        "theme": "Recompra sem cupom e fechamento mensal",
+        "slots": [
+          {
+            "weekday_label": "Seg",
+            "campaign_short_title": "Recompra 30 dias",
+            "format_short": "Msg WhatsApp",
+            "coupon_code": "LUME-VIP10",
+            "owner": "Restaurante"
+          },
+          {
+            "weekday_label": "Ter",
+            "campaign_short_title": "Última chamada",
+            "format_short": "Stories",
+            "coupon_code": "LUME-SEG10",
+            "owner": "Influenciador"
+          },
+          {
+            "weekday_label": "Qua",
+            "campaign_short_title": "Fechamento ROI",
+            "format_short": "Relatório PDF",
+            "coupon_code": "LUME-QUA10",
+            "owner": "Lume"
+          }
+        ]
       }
     ],
     "roi_defaults": {
       "default_extra_orders_per_month": 120,
-      "default_campaign_cost_brl": 1500.0,
+      "default_campaign_cost_brl": 1200.0,
+      "default_coupon_discount_pct": 10.0,
+      "default_commission_per_order_brl": 3.0,
+      "default_organic_share_pct": 15.0,
+      "default_migrated_share_pct": 25.0,
+      "whatsapp_avg_ticket_brl": 70.83,
       "whatsapp_avg_contribution_per_order_brl": 35.27,
       "ifood_avg_contribution_per_order_brl": 20.22,
       "whatsapp_incremental_contribution_per_order_brl": 15.05,
       "sample_coupon_code": "LUME-SEG10",
-      "sample_utm_link": "https://wa.me/5512999990000?text=Quero+usar+o+cupom+LUME-SEG10&utm_source=influenciador&utm_medium=stories&utm_campaign=seg_ter_taubate"
-    }
+      "sample_utm_link": "https://wa.me/5512999990000?text=Quero+usar+o+cupom+LUME-SEG10&utm_source=instagram&utm_medium=stories&utm_campaign=seg_qua_taubate"
+    },
+    "attribution_summary": {
+      "total_actions": 4,
+      "total_spend_brl": 1750.0,
+      "total_impressions": 65900,
+      "total_clicks": 1930,
+      "total_whatsapp_chats": 350,
+      "avg_cpc_brl": 0.91,
+      "total_tracked_orders": 126,
+      "avg_conversion_rate_pct": 6.5,
+      "total_new_customers": 82,
+      "avg_cost_per_new_customer_brl": 21.34,
+      "avg_repeat_30d_rate_pct": 36.6,
+      "total_revenue_brl": 8924.58,
+      "total_coupon_discount_brl": 892.46,
+      "total_contribution_brl": 3551.56,
+      "total_net_profit_brl": 1801.56,
+      "blended_roi_multiple": 2.03
+    },
+    "past_actions": [
+      {
+        "id": "act-terca-esplanada",
+        "date": "2026-10-06",
+        "weekday_label": "Terça",
+        "title": "Terça do Chicken Crispy",
+        "format_label": "Reel + Stories (Influenciador)",
+        "neighborhood": "Esplanada Independência",
+        "promoted_items": [
+          "Chicken Crispy Mel & Mostarda",
+          "Soda Italiana Frutas Vermelhas"
+        ],
+        "coupon_code": "TERCACRISPY",
+        "coupon_discount_pct": 10.0,
+        "spend_brl": 420.0,
+        "impressions": 14800,
+        "clicks": 560,
+        "whatsapp_chats": 124,
+        "cpc_brl": 0.75,
+        "tracked_orders": 47,
+        "cost_per_order_brl": 8.94,
+        "conversion_rate_pct": 8.4,
+        "new_customers": 33,
+        "cost_per_new_customer_brl": 12.73,
+        "repeat_30d_customers": 13,
+        "repeat_30d_rate_pct": 39.4,
+        "revenue_generated_brl": 3329.01,
+        "gross_contribution_before_coupon_brl": 1657.69,
+        "coupon_discount_total_brl": 332.9,
+        "contribution_generated_brl": 1324.79,
+        "net_profit_brl": 904.79,
+        "roi_multiple": 3.15,
+        "status": "winner",
+        "takeaway": "Indício positivo (1 ação): rodou em dia ocioso no bairro líder do mapa (Esplanada Independência), mantendo preparo curto e boa conversão no WhatsApp."
+      },
+      {
+        "id": "act-segunda-wpp-core",
+        "date": "2026-10-26",
+        "weekday_label": "Segunda",
+        "title": "Segunda no WhatsApp Próprio",
+        "format_label": "Stories + Cupom WhatsApp",
+        "neighborhood": "Jardim das Nações e Centro",
+        "promoted_items": [
+          "Brava Duplo Bacon",
+          "Soda Italiana Frutas Vermelhas"
+        ],
+        "coupon_code": "SEGWPP10",
+        "coupon_discount_pct": 10.0,
+        "spend_brl": 300.0,
+        "impressions": 11200,
+        "clicks": 410,
+        "whatsapp_chats": 96,
+        "cpc_brl": 0.73,
+        "tracked_orders": 36,
+        "cost_per_order_brl": 8.33,
+        "conversion_rate_pct": 8.8,
+        "new_customers": 19,
+        "cost_per_new_customer_brl": 15.79,
+        "repeat_30d_customers": 9,
+        "repeat_30d_rate_pct": 47.4,
+        "revenue_generated_brl": 2549.88,
+        "gross_contribution_before_coupon_brl": 1269.72,
+        "coupon_discount_total_brl": 254.99,
+        "contribution_generated_brl": 1014.73,
+        "net_profit_brl": 714.73,
+        "roi_multiple": 3.38,
+        "status": "winner",
+        "takeaway": "Indício de melhor eficiência: região próxima com entrega rápida e boa recompra em 30 dias após o primeiro pedido no canal próprio."
+      },
+      {
+        "id": "act-quarta-sobremesa",
+        "date": "2026-11-11",
+        "weekday_label": "Quarta",
+        "title": "Quarta Doce & Crocante",
+        "format_label": "Tráfego Pago Local (Meta)",
+        "neighborhood": "Parque Três Marias",
+        "promoted_items": [
+          "Onion Rings Artesanais",
+          "Brownie Quente com Sorvete"
+        ],
+        "coupon_code": "QUADOCE",
+        "coupon_discount_pct": 10.0,
+        "spend_brl": 480.0,
+        "impressions": 18500,
+        "clicks": 520,
+        "whatsapp_chats": 82,
+        "cpc_brl": 0.92,
+        "tracked_orders": 29,
+        "cost_per_order_brl": 16.55,
+        "conversion_rate_pct": 5.6,
+        "new_customers": 21,
+        "cost_per_new_customer_brl": 22.86,
+        "repeat_30d_customers": 7,
+        "repeat_30d_rate_pct": 33.3,
+        "revenue_generated_brl": 2054.07,
+        "gross_contribution_before_coupon_brl": 1022.83,
+        "coupon_discount_total_brl": 205.41,
+        "contribution_generated_brl": 817.42,
+        "net_profit_brl": 337.42,
+        "roi_multiple": 1.7,
+        "status": "solid",
+        "takeaway": "Indício intermediário: retorno positivo após cupom de 10%; exigir pedido mínimo em Parque Três Marias ajuda a proteger a sobra do frete."
+      },
+      {
+        "id": "act-sexta-pico-teste",
+        "date": "2026-11-20",
+        "weekday_label": "Sexta",
+        "title": "Teste Impulsionado na Sexta",
+        "format_label": "Anúncio no Pico (20h)",
+        "neighborhood": "Taubaté (raio 5 km)",
+        "promoted_items": [
+          "Combo Casal Brava"
+        ],
+        "coupon_code": "SEXTAFEIRA",
+        "coupon_discount_pct": 10.0,
+        "spend_brl": 550.0,
+        "impressions": 21400,
+        "clicks": 440,
+        "whatsapp_chats": 48,
+        "cpc_brl": 1.25,
+        "tracked_orders": 14,
+        "cost_per_order_brl": 39.29,
+        "conversion_rate_pct": 3.2,
+        "new_customers": 9,
+        "cost_per_new_customer_brl": 61.11,
+        "repeat_30d_customers": 1,
+        "repeat_30d_rate_pct": 11.1,
+        "revenue_generated_brl": 991.62,
+        "gross_contribution_before_coupon_brl": 493.78,
+        "coupon_discount_total_brl": 99.16,
+        "contribution_generated_brl": 394.62,
+        "net_profit_brl": -155.38,
+        "roi_multiple": 0.72,
+        "status": "needs_adjustment",
+        "takeaway": "Indício (1 ação): CPC R$ 1,25 (+38% vs. média) e conversão de 3,2% (média 6,5%): cozinha no pico, 14 pedidos em 440 cliques."
+      }
+    ]
   }
 }
