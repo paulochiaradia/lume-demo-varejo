@@ -1,0 +1,127 @@
+store_location:
+  name: "Brava Artesanal - Unidade Centro/Nações"
+  city: "Taubaté"
+  state: "SP"
+  lat: -23.0285
+  lng: -45.5590
+
+neighborhoods:
+  - id: "centro"
+    name: "Centro"
+    lat: -23.0264
+    lng: -45.5553
+    distance_km: 1.2
+    delivery_fee: 5.00
+    avg_delivery_min: 18
+    income_tier: "B"
+    potential_index: 88
+    current_penetration: 0.72
+    cancel_rate_base: 0.025
+
+  - id: "jardim-das-nacoes"
+    name: "Jardim das Nações"
+    lat: -23.0315
+    lng: -45.5655
+    distance_km: 1.5
+    delivery_fee: 5.00
+    avg_delivery_min: 19
+    income_tier: "A"
+    potential_index: 95
+    current_penetration: 0.78
+    cancel_rate_base: 0.020
+
+  - id: "independencia"
+    name: "Independência"
+    lat: -23.0375
+    lng: -45.5750
+    distance_km: 2.8
+    delivery_fee: 7.00
+    avg_delivery_min: 24
+    income_tier: "A"
+    potential_index: 94
+    current_penetration: 0.65
+    cancel_rate_base: 0.028
+
+  - id: "esplanada-independencia"
+    name: "Esplanada Independência"
+    lat: -23.0345
+    lng: -45.5880
+    distance_km: 4.1
+    delivery_fee: 9.00
+    avg_delivery_min: 31
+    income_tier: "A"
+    potential_index: 91
+    current_penetration: 0.28   # Alto potencial, penetração ainda baixa
+    cancel_rate_base: 0.035
+
+  - id: "jardim-maria-augusta"
+    name: "Jardim Maria Augusta"
+    lat: -23.0254
+    lng: -45.5443
+    distance_km: 2.1
+    delivery_fee: 6.00
+    avg_delivery_min: 22
+    income_tier: "B"
+    potential_index: 82
+    current_penetration: 0.58
+    cancel_rate_base: 0.026
+
+  - id: "parque-tres-marias"
+    name: "Parque Três Marias"
+    lat: -23.0240
+    lng: -45.5302
+    distance_km: 3.6
+    delivery_fee: 8.00
+    avg_delivery_min: 27
+    income_tier: "A"
+    potential_index: 90
+    current_penetration: 0.22   # Oceano Azul #1: perto, renda alta, pouca divulgação
+    cancel_rate_base: 0.030
+
+  - id: "gurilandia"
+    name: "Gurilândia"
+    lat: -23.0051
+    lng: -45.5298
+    distance_km: 4.4
+    delivery_fee: 9.00
+    avg_delivery_min: 30
+    income_tier: "B"
+    potential_index: 86
+    current_penetration: 0.19   # Oceano Azul #2: alto volume residencial mal atendido
+    cancel_rate_base: 0.032
+
+  - id: "estiva"
+    name: "Estiva / Vila Santa Fé"
+    lat: -23.0228
+    lng: -45.5764
+    distance_km: 2.6
+    delivery_fee: 7.00
+    avg_delivery_min: 25
+    income_tier: "B"
+    potential_index: 76
+    current_penetration: 0.44
+    cancel_rate_base: 0.034
+
+  - id: "parque-senhor-do-bonfim"
+    name: "Parque Senhor do Bonfim"
+    lat: -23.0327
+    lng: -45.6058
+    distance_km: 5.8
+    delivery_fee: 10.00
+    avg_delivery_min: 39
+    income_tier: "B"
+    potential_index: 70
+    current_penetration: 0.31
+    cancel_rate_base: 0.055
+
+  - id: "quiririm-cecap"
+    name: "Quiririm / Cecap"
+    lat: -23.0272
+    lng: -45.6259
+    distance_km: 7.9
+    delivery_fee: 10.00         # Frete subprecificado para distância -> gera prejuízo e atraso
+    avg_delivery_min: 51
+    income_tier: "B"
+    potential_index: 68
+    current_penetration: 0.36
+    cancel_rate_base: 0.095

@@ -1,0 +1,160 @@
+metadata:
+  brand_name: "Brava Artesanal"
+  currency: "BRL"
+  packaging_cost_default: 2.80
+
+items:
+  # --- BURGERS ---
+  - id: "BRG-01"
+    name: "Smash Clássico"
+    category: "Burgers"
+    price_balcao: 28.90
+    price_ifood: 34.90
+    cmv: 9.80
+    prep_time_min: 7
+    base_weight: 22
+    cross_sell_group: "main"
+
+  - id: "BRG-02"
+    name: "Brava Duplo Bacon"
+    category: "Burgers"
+    price_balcao: 36.90
+    price_ifood: 43.90
+    cmv: 13.50
+    prep_time_min: 9
+    base_weight: 20
+    cross_sell_group: "main"
+
+  - id: "BRG-03"
+    name: "Costela Defumada 180g"
+    category: "Burgers"
+    price_balcao: 42.90
+    price_ifood: 46.90
+    cmv: 23.40          # CMV elevado (~50% no iFood) -> vilão de margem
+    prep_time_min: 18   # Gargalo de chapa no pico
+    base_weight: 16
+    cross_sell_group: "main"
+
+  - id: "BRG-04"
+    name: "Chicken Crispy Mel & Mostarda"
+    category: "Burgers"
+    price_balcao: 32.90
+    price_ifood: 38.90
+    cmv: 10.20          # Margem alta, giro ainda médio (Quebra-Cabeça)
+    prep_time_min: 8
+    base_weight: 8
+    cross_sell_group: "main"
+
+  - id: "BRG-05"
+    name: "Veggie Cogumelos Trufados"
+    category: "Burgers"
+    price_balcao: 35.90
+    price_ifood: 41.90
+    cmv: 15.80
+    prep_time_min: 15   # Baixo giro + preparo lento (Abacaxi)
+    base_weight: 3
+    cross_sell_group: "main"
+
+  # --- ACOMPANHAMENTOS ---
+  - id: "ACP-01"
+    name: "Batata Rústica Páprica"
+    category: "Acompanhamentos"
+    price_balcao: 16.90
+    price_ifood: 19.90
+    cmv: 4.10
+    prep_time_min: 5
+    base_weight: 18
+    cross_sell_group: "side"
+
+  - id: "ACP-02"
+    name: "Batata Cheddar & Bacon"
+    category: "Acompanhamentos"
+    price_balcao: 24.90
+    price_ifood: 28.90
+    cmv: 7.90
+    prep_time_min: 6
+    base_weight: 15
+    cross_sell_group: "side"
+
+  - id: "ACP-03"
+    name: "Onion Rings Artesanais"
+    category: "Acompanhamentos"
+    price_balcao: 19.90
+    price_ifood: 23.90
+    cmv: 5.80
+    prep_time_min: 6
+    base_weight: 7
+    cross_sell_group: "side"
+
+  # --- BEBIDAS ---
+  - id: "BEB-01"
+    name: "Refrigerante Lata 350ml"
+    category: "Bebidas"
+    price_balcao: 7.50
+    price_ifood: 8.90
+    cmv: 3.10
+    prep_time_min: 1
+    base_weight: 24
+    cross_sell_group: "drink"
+
+  - id: "BEB-02"
+    name: "Soda Italiana Frutas Vermelhas"
+    category: "Bebidas"
+    price_balcao: 14.90
+    price_ifood: 17.90
+    cmv: 2.90           # Margem > 80% -> alta oportunidade de upsell
+    prep_time_min: 3
+    base_weight: 6
+    cross_sell_group: "drink"
+
+  - id: "BEB-03"
+    name: "Milkshake Ovomaltine 400ml"
+    category: "Bebidas"
+    price_balcao: 21.90
+    price_ifood: 25.90
+    cmv: 6.40
+    prep_time_min: 5
+    base_weight: 11
+    cross_sell_group: "drink"
+
+  # --- SOBREMESAS ---
+  - id: "SOB-01"
+    name: "Brownie Quente com Sorvete"
+    category: "Sobremesas"
+    price_balcao: 22.90
+    price_ifood: 26.90
+    cmv: 7.20
+    prep_time_min: 5
+    base_weight: 5
+    cross_sell_group: "dessert"
+
+  - id: "SOB-02"
+    name: "Pudim de Leite da Casa"
+    category: "Sobremesas"
+    price_balcao: 13.90
+    price_ifood: 16.90
+    cmv: 4.90
+    prep_time_min: 2
+    base_weight: 3
+    cross_sell_group: "dessert"
+
+  # --- COMBOS ---
+  - id: "CMB-01"
+    name: "Combo Smash Individual"
+    category: "Combos"
+    price_balcao: 46.90
+    price_ifood: 52.90
+    cmv: 17.00
+    prep_time_min: 8
+    base_weight: 19
+    cross_sell_group: "combo"
+
+  - id: "CMB-02"
+    name: "Combo Casal Brava"
+    category: "Combos"
+    price_balcao: 94.90
+    price_ifood: 104.90
+    cmv: 41.10          # Alto ticket, mas vulnerável a cupons no iFood
+    prep_time_min: 14
+    base_weight: 12
+    cross_sell_group: "combo"
