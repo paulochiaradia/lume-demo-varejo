@@ -10,6 +10,7 @@ import {
 import { useDashboardData } from "./hooks/useDashboardData";
 import { ExecutiveTab } from "./tabs/ExecutiveTab";
 import { FinanceTab } from "./tabs/FinanceTab";
+import { GeomarketingTab } from "./tabs/GeomarketingTab";
 import { MenuTab } from "./tabs/MenuTab";
 import { OperationsTab } from "./tabs/OperationsTab";
 import { formatBRL, formatShortDate } from "./utils/format";
@@ -56,7 +57,7 @@ export default function App() {
     );
   }
 
-  const { metadata, executive, finance, menu, operations } = data;
+  const { metadata, executive, finance, menu, operations, geomarketing } = data;
 
   return (
     <div className="min-h-screen bg-lume-surface pb-12">
@@ -133,15 +134,7 @@ export default function App() {
         )}
 
         {activeTab === "geomarketing" && (
-          <section className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center">
-            <p className="text-sm font-semibold text-lume-navy">
-              Módulo em construção: Geomarketing (Leaflet)
-            </p>
-            <p className="mt-1 text-xs text-slate-500">
-              Mapa interativo de Taubaté com as 3 lentes (Receita, Oceano Azul e
-              Logística) entra no próximo PR.
-            </p>
-          </section>
+          <GeomarketingTab geomarketing={geomarketing} />
         )}
       </main>
     </div>
