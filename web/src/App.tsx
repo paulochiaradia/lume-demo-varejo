@@ -10,6 +10,8 @@ import {
 import { useDashboardData } from "./hooks/useDashboardData";
 import { ExecutiveTab } from "./tabs/ExecutiveTab";
 import { FinanceTab } from "./tabs/FinanceTab";
+import { MenuTab } from "./tabs/MenuTab";
+import { OperationsTab } from "./tabs/OperationsTab";
 import { formatBRL, formatShortDate } from "./utils/format";
 
 type TabId = "executive" | "finance" | "menu" | "operations" | "geomarketing";
@@ -54,7 +56,7 @@ export default function App() {
     );
   }
 
-  const { metadata, executive, finance } = data;
+  const { metadata, executive, finance, menu, operations } = data;
 
   return (
     <div className="min-h-screen bg-lume-surface pb-12">
@@ -124,15 +126,20 @@ export default function App() {
 
         {activeTab === "finance" && <FinanceTab finance={finance} />}
 
-        {activeTab !== "executive" && activeTab !== "finance" && (
+        {activeTab === "menu" && <MenuTab menu={menu} />}
+
+        {activeTab === "operations" && (
+          <OperationsTab operations={operations} />
+        )}
+
+        {activeTab === "geomarketing" && (
           <section className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center">
             <p className="text-sm font-semibold text-lume-navy">
-              Módulo em construção:{" "}
-              {TABS.find((t) => t.id === activeTab)?.label}
+              Módulo em construção: Geomarketing (Leaflet)
             </p>
             <p className="mt-1 text-xs text-slate-500">
-              Os dados desta aba já estão carregados no payload e serão ligados
-              no próximo PR.
+              Mapa interativo de Taubaté com as 3 lentes (Receita, Oceano Azul e
+              Logística) entra no próximo PR.
             </p>
           </section>
         )}
