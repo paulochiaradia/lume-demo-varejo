@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { ArrowRight, MessageCircle, Sparkles } from "lucide-react";
+import { AlertTriangle, ArrowRight, MessageCircle, Sparkles } from "lucide-react";
 import { MenuBcgChart } from "../components/charts/MenuBcgChart";
 import type { MenuQuadrant, MenuSection } from "../types/dashboard";
-import { formatBRL, formatPct } from "../utils/format";
+import { formatBRL, formatLift, formatPct } from "../utils/format";
 
 interface MenuTabProps {
   menu: MenuSection;
@@ -19,25 +19,25 @@ const QUADRANT_CONFIG: Record<
 > = {
   star: {
     label: "Estrelas",
-    subtitle: "Alto giro + Alta margem",
+    subtitle: "Alta relevância + Alta contribuição",
     badge: "bg-emerald-50 text-emerald-700 border-emerald-200",
     ring: "ring-emerald-600 border-emerald-300",
   },
   puzzle: {
     label: "Quebra-Cabeças",
-    subtitle: "Baixo giro + Alta margem",
+    subtitle: "Alta contribuição + Baixo giro (p/ campanha)",
     badge: "bg-blue-50 text-lume-navy border-blue-200",
     ring: "ring-lume-navy border-blue-300",
   },
   plowhorse: {
     label: "Cavalos de Batalha",
-    subtitle: "Alto giro + Margem menor",
+    subtitle: "Alto giro + Margem unitária menor",
     badge: "bg-amber-50 text-amber-800 border-amber-200",
     ring: "ring-amber-500 border-amber-300",
   },
   dog: {
     label: "Abacaxis",
-    subtitle: "Baixo giro + Margem menor",
+    subtitle: "Baixo giro + Menor contribuição",
     badge: "bg-rose-50 text-rose-700 border-rose-200",
     ring: "ring-rose-500 border-rose-300",
   },
@@ -55,27 +55,24 @@ export function MenuTab({ menu }: MenuTabProps) {
       ? menu.items
       : menu.items.filter((i) => i.quadrant === selectedQuadrant);
 
-  const totalCrossSellMonthly = menu.cross_sell_rules
-    .slice(0, 4)
-    .reduce((acc, r) => acc + r.incremental_monthly_revenue_brl, 0);
-
   return (
     <div className="space-y-6">
-      {/* RESUMO DOS 4 QUADRANTES (FILTRO CLICÁVEL) */}
+      {/* RESUMO DOS 4 QUADRANTES */}
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {QUADRANTS.map((q) => {
           const cfg = QUADRANT_CONFIG[q];
           const qItems = menu.items.filter((i) => i.quadrant === q);
-          const qProfit = qItems.reduce((sum, i) => sum + i.total_profit, 0);
+          const qContrib = qItems.reduce(
+            (sum, i) => sum + i.total_contribution,
+            0
+          );
           const isSelected = selectedQuadrant === q;
 
           return (
             <button
               key={q}
               type="button"
-              onClick={() =>
-                setSelectedQuadrant(isSelected ? "all" : q)
-              }
+              onClick={() => setSelectedQuadrant(isSelected ? "all" : q)}
               className={`rounded-xl border bg-white p-4 text-left shadow-2xs transition ${
                 isSelected
                   ? `ring-2 ${cfg.ring}`
@@ -93,7 +90,7 @@ export function MenuTab({ menu }: MenuTabProps) {
                 </span>
               </div>
               <p className="mt-2 text-lg font-bold text-slate-900">
-                {formatBRL(qProfit)}
+                {formatBRL(qContrib)}
               </p>
               <p className="mt-0.5 text-[11px] text-slate-500">
                 {cfg.subtitle}
@@ -103,11 +100,11 @@ export function MenuTab({ menu }: MenuTabProps) {
         })}
       </section>
 
-      {/* MATRIZ BCG */}
+      {/* MATRIZ DE CARDÁPIO */}
       <MenuBcgChart
         items={menu.items}
         avgUnitsThreshold={menu.avg_units_threshold}
-        avgMarginThreshold={menu.avg_margin_pct_threshold}
+        avgUnitMarginThreshold={menu.avg_unit_margin_brl_threshold}
       />
 
       {/* CROSS-SELL MINERADO POR FP-GROWTH */}
@@ -122,16 +119,21 @@ export function MenuTab({ menu }: MenuTabProps) {
               Afinidade de Cesta e Gap de Oferta no WhatsApp
             </h3>
             <p className="text-xs text-slate-500">
-              Combinações naturais descobertas nos pedidos que perdem tração no
-              canal próprio por falta de sugestão ativa.
+              Ordenado por impacto mensal estimado; soma exata das{" "}
+              {menu.cross_sell_rules.length} regras listadas abaixo.
             </p>
           </div>
-          <div className="rounded-lg bg-slate-50 px-3 py-2 text-right border border-slate-200">
+          <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-right">
             <span className="block text-[11px] text-slate-500">
-              Receita adicional (Top 4 regras)
+              Soma das {menu.cross_sell_rules.length} regras (receita /
+              contribuição)
             </span>
-            <span className="text-base font-bold text-lume-emerald">
-              +{formatBRL(totalCrossSellMonthly)}/mês
+            <span className="text-sm font-bold text-lume-navy">
+              +{formatBRL(menu.cross_sell_total_monthly_revenue_brl)}/mês
+            </span>
+            <span className="mx-1.5 text-slate-300">•</span>
+            <span className="text-sm font-bold text-lume-emerald">
+              +{formatBRL(menu.cross_sell_total_monthly_contribution_brl)}/mês
             </span>
           </div>
         </div>
@@ -145,18 +147,18 @@ export function MenuTab({ menu }: MenuTabProps) {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
                   <span>{rule.antecedent_name}</span>
-                  <ArrowRight className="h-3.5 w-3.5 text-lume-navy shrink-0" />
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0 text-lume-navy" />
                   <span className="text-lume-navy">{rule.consequent_name}</span>
                 </div>
                 <span className="rounded-full bg-lume-navy px-2 py-0.5 text-[11px] font-semibold text-white">
-                  Lift {rule.lift.toFixed(2).replace(".", ",")}x
+                  Lift {formatLift(rule.lift)}
                 </span>
               </div>
 
               <div className="mt-3 space-y-2 text-xs">
                 <div>
                   <div className="mb-1 flex justify-between text-slate-600">
-                    <span>Conversão Geral</span>
+                    <span>Adesão Geral</span>
                     <strong className="text-slate-900">
                       {formatPct(rule.overall_attachment_pct)}
                     </strong>
@@ -175,7 +177,7 @@ export function MenuTab({ menu }: MenuTabProps) {
                   <div className="mb-1 flex justify-between text-slate-600">
                     <span className="inline-flex items-center gap-1">
                       <MessageCircle className="h-3 w-3 text-amber-600" />
-                      Conversão no WhatsApp
+                      Adesão no WhatsApp
                     </span>
                     <strong className="text-amber-700">
                       {formatPct(rule.whatsapp_attachment_pct)}
@@ -193,12 +195,18 @@ export function MenuTab({ menu }: MenuTabProps) {
               </div>
 
               <div className="mt-3 flex items-center justify-between border-t border-slate-200 pt-2.5 text-xs">
-                <span className="text-slate-600 line-clamp-2 pr-2">
+                <span className="pr-2 text-slate-600 line-clamp-2">
                   {rule.suggested_action}
                 </span>
-                <span className="shrink-0 font-bold text-lume-emerald">
-                  +{formatBRL(rule.incremental_monthly_revenue_brl)}/mês
-                </span>
+                <div className="shrink-0 text-right">
+                  <span className="block font-bold text-lume-navy">
+                    +{formatBRL(rule.incremental_monthly_revenue_brl)}/mês
+                  </span>
+                  <span className="text-[11px] font-medium text-lume-emerald">
+                    +{formatBRL(rule.incremental_monthly_contribution_brl)}{" "}
+                    contrib.
+                  </span>
+                </div>
               </div>
             </article>
           ))}
@@ -223,17 +231,17 @@ export function MenuTab({ menu }: MenuTabProps) {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[740px] border-collapse text-left text-xs sm:text-sm">
+          <table className="w-full min-w-[820px] border-collapse text-left text-xs sm:text-sm">
             <thead>
               <tr className="border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase">
-                <th className="py-2.5 pr-3">Item</th>
+                <th className="py-2.5 pr-3">Item & Diagnóstico</th>
                 <th className="px-3 py-2.5">Quadrante</th>
                 <th className="px-3 py-2.5 text-right">Qtd (90d)</th>
-                <th className="px-3 py-2.5 text-right">CMV</th>
-                <th className="px-3 py-2.5 text-right">Margem Média</th>
+                <th className="px-3 py-2.5 text-right">Margem/un</th>
+                <th className="px-3 py-2.5 text-right">Margem %</th>
                 <th className="px-3 py-2.5 text-right">Margem iFood</th>
-                <th className="px-3 py-2.5 text-right">Lucro/min</th>
-                <th className="py-2.5 pl-3 text-right">Lucro Total</th>
+                <th className="px-3 py-2.5 text-right">Contrib./min</th>
+                <th className="py-2.5 pl-3 text-right">Contrib. Total</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -243,11 +251,28 @@ export function MenuTab({ menu }: MenuTabProps) {
                 return (
                   <tr key={item.item_id} className="hover:bg-slate-50/70">
                     <td className="py-3 pr-3">
-                      <span className="font-semibold text-slate-900">
-                        {item.name}
-                      </span>
-                      <span className="block text-[11px] text-slate-500">
-                        {item.category} • Preparo: {item.prep_time_min} min
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-semibold text-slate-900">
+                          {item.name}
+                        </span>
+                        {item.operational_tag && (
+                          <span
+                            className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                              item.is_prep_bottleneck
+                                ? "bg-amber-50 text-amber-800 border border-amber-200"
+                                : "bg-blue-50 text-lume-navy border border-blue-200"
+                            }`}
+                          >
+                            {item.is_prep_bottleneck && (
+                              <AlertTriangle className="h-2.5 w-2.5" />
+                            )}
+                            {item.operational_tag}
+                          </span>
+                        )}
+                      </div>
+                      <span className="mt-0.5 block text-[11px] text-slate-500">
+                        {item.category} • Preparo: {item.prep_time_min} min •{" "}
+                        {item.recommendation}
                       </span>
                     </td>
                     <td className="px-3 py-3">
@@ -260,28 +285,26 @@ export function MenuTab({ menu }: MenuTabProps) {
                     <td className="px-3 py-3 text-right text-slate-700">
                       {item.units_sold.toLocaleString("pt-BR")}
                     </td>
-                    <td className="px-3 py-3 text-right text-slate-600">
-                      {formatBRL(item.cmv)}
+                    <td className="px-3 py-3 text-right font-semibold text-slate-900">
+                      {formatBRL(item.unit_contribution_margin)}
                     </td>
-                    <td className="px-3 py-3 text-right font-medium text-slate-900">
+                    <td className="px-3 py-3 text-right text-slate-700">
                       {formatPct(item.margin_pct)}
                     </td>
                     <td className="px-3 py-3 text-right">
                       <span
                         className={`font-semibold ${
-                          lowIfoodMargin
-                            ? "text-rose-600"
-                            : "text-slate-700"
+                          lowIfoodMargin ? "text-rose-600" : "text-slate-700"
                         }`}
                       >
                         {formatPct(item.ifood_margin_pct)}
                       </span>
                     </td>
                     <td className="px-3 py-3 text-right font-medium text-lume-navy">
-                      {formatBRL(item.profit_per_prep_min)}
+                      {formatBRL(item.contribution_per_prep_min)}
                     </td>
                     <td className="py-3 pl-3 text-right font-semibold text-lume-emerald">
-                      {formatBRL(item.total_profit)}
+                      {formatBRL(item.total_contribution)}
                     </td>
                   </tr>
                 );

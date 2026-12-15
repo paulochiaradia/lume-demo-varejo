@@ -128,10 +128,10 @@ export function DreWaterfallChart({ steps }: DreWaterfallChartProps) {
     <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
       <div className="mb-2">
         <h3 className="text-sm font-semibold text-lume-graphite uppercase tracking-wide">
-          DRE em Cascata (90 dias)
+          Cascata da Margem de Contribuição (90 dias)
         </h3>
         <p className="text-xs text-slate-500">
-          Do faturamento bruto ao lucro operacional real, evidenciando o peso de cupons, comissões e insumos.
+          Após CMV, comissões, taxas, cupons, embalagem e entrega — antes de folha, aluguel e custos fixos.
         </p>
       </div>
       <EChartBox option={option} className="h-80 w-full" />

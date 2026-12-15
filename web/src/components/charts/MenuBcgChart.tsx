@@ -7,7 +7,7 @@ import { EChartBox } from "./EChartBox";
 interface MenuBcgChartProps {
   items: MenuItemMetric[];
   avgUnitsThreshold: number;
-  avgMarginThreshold: number;
+  avgUnitMarginThreshold: number;
 }
 
 const QUADRANT_META: Record<
@@ -15,7 +15,7 @@ const QUADRANT_META: Record<
   { label: string; color: string }
 > = {
   star: { label: "Estrelas", color: "#059669" },
-  puzzle: { label: "Quebra-Cabeças", color: "#004080" },
+  puzzle: { label: "Quebra-Cabeças (Campanha)", color: "#004080" },
   plowhorse: { label: "Cavalos de Batalha", color: "#d97706" },
   dog: { label: "Abacaxis", color: "#e11d48" },
 };
@@ -25,10 +25,10 @@ const QUADRANT_ORDER: MenuQuadrant[] = ["star", "puzzle", "plowhorse", "dog"];
 export function MenuBcgChart({
   items,
   avgUnitsThreshold,
-  avgMarginThreshold,
+  avgUnitMarginThreshold,
 }: MenuBcgChartProps) {
   const option = useMemo<EChartsOption>(() => {
-    const maxProfit = Math.max(...items.map((i) => i.total_profit), 1);
+    const maxContrib = Math.max(...items.map((i) => i.total_contribution), 1);
 
     const series = QUADRANT_ORDER.map((quadrant) => {
       const qItems = items.filter((i) => i.quadrant === quadrant);
@@ -39,14 +39,14 @@ export function MenuBcgChart({
         type: "scatter" as const,
         itemStyle: {
           color: meta.color,
-          opacity: 0.85,
+          opacity: 0.86,
           borderColor: "#ffffff",
           borderWidth: 1.5,
         },
         symbolSize: (val: unknown) => {
           const arr = Array.isArray(val) ? val : [];
-          const profit = Number(arr[2] ?? 0);
-          const ratio = Math.max(0, profit) / maxProfit;
+          const contrib = Number(arr[2] ?? 0);
+          const ratio = Math.max(0, contrib) / maxContrib;
           return Math.round(16 + Math.sqrt(ratio) * 32);
         },
         label: {
@@ -68,8 +68,8 @@ export function MenuBcgChart({
           const globalIdx = items.indexOf(item);
           return [
             item.units_sold,
-            item.margin_pct,
-            item.total_profit,
+            item.unit_contribution_margin,
+            item.total_contribution,
             globalIdx,
           ];
         }),
@@ -90,10 +90,10 @@ export function MenuBcgChart({
                     },
                   },
                   {
-                    yAxis: avgMarginThreshold,
-                    name: "Média Margem",
+                    yAxis: avgUnitMarginThreshold,
+                    name: "Média Margem Unitária",
                     label: {
-                      formatter: `Média: ${formatPct(avgMarginThreshold)}`,
+                      formatter: `Média: ${formatBRL(avgUnitMarginThreshold)}/un`,
                       position: "insideEndTop" as const,
                     },
                   },
@@ -116,14 +116,19 @@ export function MenuBcgChart({
           if (!item) return "";
 
           const q = QUADRANT_META[item.quadrant];
+          const opNote = item.operational_tag
+            ? `<div style="margin-bottom:4px;color:#fbbf24;font-weight:600">${item.operational_tag}</div>`
+            : "";
+
           return [
             `<div style="margin-bottom:4px"><strong>${item.name}</strong> <span style="color:#94a3b8">(${item.category})</span></div>`,
-            `<div style="margin-bottom:4px;color:${q.color};font-weight:600">${q.label}</div>`,
+            `<div style="margin-bottom:2px;color:${q.color};font-weight:600">${q.label}</div>`,
+            opNote,
+            `<div>Margem Unitária: <strong>${formatBRL(item.unit_contribution_margin)}/un</strong> (${formatPct(item.margin_pct)})</div>`,
             `<div>Volume (90d): <strong>${item.units_sold.toLocaleString("pt-BR")} un.</strong></div>`,
-            `<div>Margem Bruta Média: <strong>${formatPct(item.margin_pct)}</strong></div>`,
+            `<div>Contribuição Total: <strong style="color:#34d399">${formatBRL(item.total_contribution)}</strong></div>`,
             `<div>Margem Líq. iFood: <strong>${formatPct(item.ifood_margin_pct)}</strong></div>`,
-            `<div>Lucro Total: <strong style="color:#34d399">${formatBRL(item.total_profit)}</strong></div>`,
-            `<div>Lucro / min de preparo: <strong>${formatBRL(item.profit_per_prep_min)}/min</strong> (${item.prep_time_min} min)</div>`,
+            `<div>Contrib./min de chapa: <strong>${formatBRL(item.contribution_per_prep_min)}/min</strong> (${item.prep_time_min} min)</div>`,
           ].join("");
         },
       },
@@ -150,29 +155,27 @@ export function MenuBcgChart({
       },
       yAxis: {
         type: "value",
-        name: "Margem (%)",
+        name: "Contribuição (R$/un)",
         nameTextStyle: { color: "#64748b", fontSize: 11 },
-        min: (val: { min: number }) => Math.max(0, Math.floor(val.min - 5)),
-        max: (val: { max: number }) => Math.min(100, Math.ceil(val.max + 5)),
         splitLine: { lineStyle: { color: "#e2e8f0", type: "dashed" } },
         axisLabel: {
           color: "#64748b",
           fontSize: 11,
-          formatter: "{value}%",
+          formatter: (val: number) => `R$ ${val}`,
         },
       },
       series,
     };
-  }, [items, avgUnitsThreshold, avgMarginThreshold]);
+  }, [items, avgUnitsThreshold, avgUnitMarginThreshold]);
 
   return (
     <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
       <div className="mb-2">
         <h3 className="text-sm font-semibold text-lume-graphite uppercase tracking-wide">
-          Engenharia de Cardápio (Matriz Popularidade × Margem)
+          Engenharia de Cardápio (Popularidade × Contribuição em R$/un)
         </h3>
         <p className="text-xs text-slate-500">
-          Tamanho da bolha representa o lucro bruto total gerado pelo item nos 90 dias.
+          Classificação por margem unitária em R$ (benchmark por categoria) e relevância em contribuição total; tamanho da bolha = contribuição total em 90d.
         </p>
       </div>
       <EChartBox option={option} className="h-88 w-full sm:h-96" />

@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import type { EChartsOption } from "echarts";
 import type { DelayImpactBucket } from "../../types/dashboard";
-import { formatBRL, formatPct } from "../../utils/format";
+import { formatBRL, formatNum, formatPct } from "../../utils/format";
 import { EChartBox } from "./EChartBox";
 
 interface DelayImpactChartProps {
@@ -25,10 +25,10 @@ export function DelayImpactChart({ buckets }: DelayImpactChartProps) {
 
           const b = buckets[idx];
           return [
-            `<div style="margin-bottom:4px"><strong>${b.bucket_label}</strong> (${b.orders} pedidos)</div>`,
+            `<div style="margin-bottom:4px"><strong>${b.bucket_label}</strong> (${b.orders.toLocaleString("pt-BR")} pedidos)</div>`,
             `<div>Cancelamento: <strong style="color:#fb7185">${formatPct(b.cancel_rate_pct)}</strong></div>`,
-            `<div>Avaliação Média: <strong style="color:#93c5fd">${b.avg_rating.toFixed(2).replace(".", ",")} / 5</strong></div>`,
-            `<div>Receita Perdida: <strong style="color:#fbbf24">${formatBRL(b.lost_revenue_brl)}</strong></div>`,
+            `<div>Avaliação Média: <strong style="color:#93c5fd">${formatNum(b.avg_rating, 2)} / 5</strong></div>`,
+            `<div>Receita Cancelada (90d): <strong style="color:#fbbf24">${formatBRL(b.lost_revenue_brl)}</strong></div>`,
           ].join("");
         },
       },
@@ -84,7 +84,10 @@ export function DelayImpactChart({ buckets }: DelayImpactChartProps) {
             color: "#be123c",
             fontSize: 11,
             fontWeight: 600,
-            formatter: "{c}%",
+            formatter: (params: unknown) => {
+              const val = Number((params as { value?: unknown }).value ?? 0);
+              return formatPct(val, 1);
+            },
           },
           data: buckets.map((b) => b.cancel_rate_pct),
         },
@@ -103,7 +106,7 @@ export function DelayImpactChart({ buckets }: DelayImpactChartProps) {
             fontWeight: 700,
             formatter: (params: unknown) => {
               const val = Number((params as { value?: unknown }).value ?? 0);
-              return val.toFixed(2).replace(".", ",");
+              return formatNum(val, 2);
             },
           },
           data: buckets.map((b) => b.avg_rating),

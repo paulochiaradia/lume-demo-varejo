@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import type { EChartsOption } from "echarts";
 import type { HeatmapCell } from "../../types/dashboard";
-import { formatPct } from "../../utils/format";
+import { formatMin, formatNum, formatPct } from "../../utils/format";
 import { EChartBox } from "./EChartBox";
 
 interface OpsHeatmapChartProps {
@@ -55,11 +55,11 @@ export function OpsHeatmapChart({ cells }: OpsHeatmapChartProps) {
 
           return [
             `<div style="margin-bottom:4px"><strong>${cell.weekday_label} às ${cell.hour}h</strong>${alertTag}</div>`,
-            `<div>Pedidos (90d): <strong>${cell.orders}</strong></div>`,
-            `<div>Preparo médio: <strong>${cell.avg_prep_min.toFixed(1).replace(".", ",")} min</strong></div>`,
-            `<div>Entrega média: <strong>${cell.avg_delivery_min.toFixed(1).replace(".", ",")} min</strong></div>`,
+            `<div>Pedidos (90d): <strong>${cell.orders.toLocaleString("pt-BR")}</strong></div>`,
+            `<div>Preparo médio: <strong>${formatMin(cell.avg_prep_min)}</strong></div>`,
+            `<div>Entrega média: <strong>${formatMin(cell.avg_delivery_min)}</strong></div>`,
             `<div>Cancelamento: <strong style="color:#fbbf24">${formatPct(cell.cancel_rate_pct)}</strong></div>`,
-            `<div>Avaliação média: <strong>${cell.avg_rating.toFixed(2).replace(".", ",")} / 5</strong></div>`,
+            `<div>Avaliação média: <strong>${formatNum(cell.avg_rating, 2)} / 5</strong></div>`,
           ].join("");
         },
       },
@@ -111,8 +111,8 @@ export function OpsHeatmapChart({ cells }: OpsHeatmapChartProps) {
               const p = params as { value?: unknown };
               const val = Array.isArray(p.value) ? Number(p.value[2]) : 0;
               return metric === "prep"
-                ? `${val.toFixed(0)}m`
-                : `${val.toFixed(1)}%`;
+                ? `${Math.round(val)}m`
+                : formatPct(val, 1);
             },
           },
           emphasis: {
@@ -134,7 +134,7 @@ export function OpsHeatmapChart({ cells }: OpsHeatmapChartProps) {
             Mapa de Calor Operacional (Dia × Hora)
           </h3>
           <p className="text-xs text-slate-500">
-            Identifica exatamente em quais janelas a cozinha congestiona e gera cancelamentos.
+            Identifica em quais janelas a cozinha congestiona e gera cancelamentos.
           </p>
         </div>
 

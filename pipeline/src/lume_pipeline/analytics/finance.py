@@ -21,7 +21,7 @@ def analyze_finance(orders_df: pd.DataFrame, config: DomainConfig) -> FinanceSec
     net_revenue = gross_total - discounts_coupons - channel_fees
     cmv_total = float(ok["cmv_total"].sum())
     logistics_pkg = float((ok["courier_cost"] + ok["packaging_cost"]).sum())
-    net_profit = float(ok["net_profit"].sum())
+    contribution_total = float(ok["net_profit"].sum())
 
     def pct(val: float) -> float:
         return round((val / gross_total) * 100.0, 2) if gross_total > 0 else 0.0
@@ -70,10 +70,10 @@ def analyze_finance(orders_df: pd.DataFrame, config: DomainConfig) -> FinanceSec
             step_type="deduction",
         ),
         WaterfallStep(
-            id="net_profit",
-            label="Lucro Operacional",
-            value=round(net_profit, 2),
-            pct_of_gross=pct(net_profit),
+            id="contribution_margin",
+            label="Margem de Contribuição",
+            value=round(contribution_total, 2),
+            pct_of_gross=pct(contribution_total),
             step_type="profit",
         ),
     ]
@@ -85,7 +85,7 @@ def analyze_finance(orders_df: pd.DataFrame, config: DomainConfig) -> FinanceSec
         ch_df = ok[ok["channel_id"] == channel_id]
         ch_orders = len(ch_df)
         ch_gross = float(ch_df["gross_revenue"].sum())
-        ch_net = float(ch_df["net_profit"].sum())
+        ch_contrib = float(ch_df["net_profit"].sum())
         loss_df = ch_df[ch_df["net_profit"] < 0]
         loss_count = len(loss_df)
 
@@ -112,11 +112,11 @@ def analyze_finance(orders_df: pd.DataFrame, config: DomainConfig) -> FinanceSec
                     float(ch_df["delivery_subsidy"].sum()), 2
                 ),
                 packaging_total=round(float(ch_df["packaging_cost"].sum()), 2),
-                net_profit=round(ch_net, 2),
-                net_margin_pct=round((ch_net / ch_gross) * 100.0, 1)
+                contribution_margin=round(ch_contrib, 2),
+                contribution_margin_pct=round((ch_contrib / ch_gross) * 100.0, 1)
                 if ch_gross > 0
                 else 0.0,
-                profit_per_order=round(ch_net / ch_orders, 2)
+                contribution_per_order=round(ch_contrib / ch_orders, 2)
                 if ch_orders > 0
                 else 0.0,
                 loss_making_orders_count=loss_count,
@@ -128,21 +128,31 @@ def analyze_finance(orders_df: pd.DataFrame, config: DomainConfig) -> FinanceSec
 
     ifood_df = ok[ok["channel_id"] == "ifood"]
     wpp_df = ok[ok["channel_id"] == "whatsapp_proprio"]
-    ifood_loss_total = float(abs(ifood_df[ifood_df["net_profit"] < 0]["net_profit"].sum()))
+    ifood_loss_total = float(
+        abs(ifood_df[ifood_df["net_profit"] < 0]["net_profit"].sum())
+    )
 
     simulator = MigrationSimulatorParams(
         monthly_ifood_orders=round(len(ifood_df) / months, 1),
-        ifood_avg_profit_per_order=round(float(ifood_df["net_profit"].mean()), 2)
+        ifood_avg_contribution_per_order=round(float(ifood_df["net_profit"].mean()), 2)
         if len(ifood_df) > 0
         else 0.0,
-        whatsapp_avg_profit_per_order=round(float(wpp_df["net_profit"].mean()), 2)
+        whatsapp_avg_contribution_per_order=round(float(wpp_df["net_profit"].mean()), 2)
         if len(wpp_df) > 0
         else 0.0,
         ifood_loss_orders_monthly_leak_brl=round(ifood_loss_total / months, 2),
         default_migration_pct=25.0,
     )
 
+    # Premissa ilustrativa de custos fixos (~22% da receita mensal: folha, aluguel, energia)
+    monthly_gross = gross_total / months
+    monthly_contrib = contribution_total / months
+    default_fixed_costs = round((monthly_gross * 0.22) / 500.0) * 500.0
+
     return FinanceSection(
+        monthly_gross_revenue_brl=round(monthly_gross, 2),
+        monthly_contribution_margin_brl=round(monthly_contrib, 2),
+        default_fixed_costs_monthly_brl=float(default_fixed_costs),
         dre_waterfall=dre_waterfall,
         channels=channels_perf,
         simulator=simulator,

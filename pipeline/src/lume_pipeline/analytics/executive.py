@@ -8,16 +8,35 @@ import pandas as pd
 from statsmodels.tsa.holtwinters import ExponentialSmoothing
 
 from lume_pipeline.domain.schemas import (
+    ChartEvent,
     DailySeriesPoint,
     ExecutiveInsight,
     ExecutiveSection,
     FinanceSection,
+    ForecastSummary,
     GeomarketingSection,
     KpiMetric,
+    KpiStatus,
     MenuSection,
     OperationsSection,
+    SeverityLevel,
 )
 from lume_pipeline.models.config import DomainConfig
+from lume_pipeline.utils.formatting import (
+    fmt_brl,
+    fmt_brl_compact,
+    fmt_int,
+    fmt_lift,
+    fmt_min,
+    fmt_num,
+    fmt_pct,
+)
+
+# Fatores sazonais ilustrativos para feriados de fim de ano na janela de projeção
+HOLIDAY_FACTORS: dict[tuple[int, int], float] = {
+    (12, 24): 0.45,  # Véspera de Natal (fechamento antecipado)
+    (12, 25): 0.25,  # Natal (operação mínima de delivery)
+}
 
 
 def _pct_delta(current: float, previous: float) -> float | None:
@@ -26,9 +45,28 @@ def _pct_delta(current: float, previous: float) -> float | None:
     return round(((current - previous) / abs(previous)) * 100.0, 1)
 
 
+def _delta_status(delta: float | None, higher_is_better: bool) -> KpiStatus:
+    if delta is None or abs(delta) < 0.005:
+        return "neutral"
+    is_favorable = delta > 0 if higher_is_better else delta < 0
+    if is_favorable:
+        return "positive"
+    if abs(delta) >= 1.0:
+        return "critical"
+    return "warning"
+
+
+def _impact_level(monthly_brl: float) -> SeverityLevel:
+    if monthly_brl >= 2500.0:
+        return "high"
+    if monthly_brl >= 900.0:
+        return "medium"
+    return "low"
+
+
 def _build_daily_series_with_forecast(
     orders_df: pd.DataFrame, forecast_days: int = 14
-) -> list[DailySeriesPoint]:
+) -> tuple[list[DailySeriesPoint], ForecastSummary, list[ChartEvent]]:
     ok = orders_df[~orders_df["is_canceled"]].copy()
     ok["order_date_dt"] = pd.to_datetime(ok["order_date"])
 
@@ -36,7 +74,7 @@ def _build_daily_series_with_forecast(
         ok.groupby("order_date_dt", as_index=True)
         .agg(
             gross_revenue=("gross_revenue", "sum"),
-            net_profit=("net_profit", "sum"),
+            contribution_margin=("net_profit", "sum"),
             orders=("order_id", "count"),
         )
         .asfreq("D", fill_value=0.0)
@@ -48,7 +86,7 @@ def _build_daily_series_with_forecast(
             DailySeriesPoint(
                 date=dt_idx.date(),
                 gross_revenue=round(float(row["gross_revenue"]), 2),
-                net_profit=round(float(row["net_profit"]), 2),
+                contribution_margin=round(float(row["contribution_margin"]), 2),
                 orders=int(row["orders"]),
                 is_forecast=False,
                 lower_bound=None,
@@ -58,14 +96,14 @@ def _build_daily_series_with_forecast(
 
     rev_series = daily["gross_revenue"].astype(float)
     avg_margin_ratio = (
-        float(daily["net_profit"].sum() / daily["gross_revenue"].sum())
+        float(daily["contribution_margin"].sum() / daily["gross_revenue"].sum())
         if daily["gross_revenue"].sum() > 0
-        else 0.30
+        else 0.35
     )
     avg_ticket = (
         float(daily["gross_revenue"].sum() / daily["orders"].sum())
         if daily["orders"].sum() > 0
-        else 55.0
+        else 75.0
     )
 
     try:
@@ -82,7 +120,6 @@ def _build_daily_series_with_forecast(
             preds = fit.forecast(forecast_days)
             resid_std = float(np.std(fit.resid))
     except Exception:
-        # Fallback determinístico por média do dia da semana
         last_14 = rev_series.tail(14).values
         preds = pd.Series(
             [float(last_14[i % len(last_14)]) for i in range(forecast_days)]
@@ -90,27 +127,90 @@ def _build_daily_series_with_forecast(
         resid_std = float(rev_series.std()) * 0.25
 
     last_date: date = daily.index.max().date()
+    forecast_points: list[DailySeriesPoint] = []
+    holiday_adjusted = False
+
     for step_idx, pred_val in enumerate(preds.values, start=1):
-        pred_rev = max(0.0, float(pred_val))
-        spread = 1.645 * resid_std * np.sqrt(1.0 + 0.06 * step_idx)
+        target_date = last_date + timedelta(days=step_idx)
+        factor = HOLIDAY_FACTORS.get((target_date.month, target_date.day), 1.0)
+        if factor < 1.0:
+            holiday_adjusted = True
+
+        pred_rev = max(0.0, float(pred_val) * factor)
+        spread = 1.645 * resid_std * np.sqrt(1.0 + 0.06 * step_idx) * factor
         lower = max(0.0, pred_rev - spread)
         upper = pred_rev + spread
-        pred_profit = pred_rev * avg_margin_ratio
+        pred_contrib = pred_rev * avg_margin_ratio
         pred_orders = max(0, int(round(pred_rev / avg_ticket)))
 
-        series_points.append(
-            DailySeriesPoint(
-                date=last_date + timedelta(days=step_idx),
-                gross_revenue=round(pred_rev, 2),
-                net_profit=round(pred_profit, 2),
-                orders=pred_orders,
-                is_forecast=True,
-                lower_bound=round(lower, 2),
-                upper_bound=round(upper, 2),
+        pt = DailySeriesPoint(
+            date=target_date,
+            gross_revenue=round(pred_rev, 2),
+            contribution_margin=round(pred_contrib, 2),
+            orders=pred_orders,
+            is_forecast=True,
+            lower_bound=round(lower, 2),
+            upper_bound=round(upper, 2),
+        )
+        series_points.append(pt)
+        forecast_points.append(pt)
+
+    prev_14_rev = float(rev_series.tail(forecast_days).sum())
+    proj_total = sum(p.gross_revenue for p in forecast_points)
+    proj_lower = sum(p.lower_bound or 0.0 for p in forecast_points)
+    proj_upper = sum(p.upper_bound or 0.0 for p in forecast_points)
+    delta_proj_pct = _pct_delta(proj_total, prev_14_rev) or 0.0
+
+    forecast_summary = ForecastSummary(
+        days=forecast_days,
+        start_date=forecast_points[0].date,
+        end_date=forecast_points[-1].date,
+        total_projected_revenue_brl=round(proj_total, 2),
+        total_lower_bound_brl=round(proj_lower, 2),
+        total_upper_bound_brl=round(proj_upper, 2),
+        previous_period_revenue_brl=round(prev_14_rev, 2),
+        delta_vs_previous_pct=delta_proj_pct,
+        holiday_note=(
+            "Inclui ajuste sazonal de redução operacional em 24/12 (Véspera) e 25/12 (Natal)."
+            if holiday_adjusted
+            else "Modelo sazonal semanal (Holt-Winters) sem feriados na janela."
+        ),
+    )
+
+    # Eventos relevantes no gráfico
+    events: list[ChartEvent] = []
+    peak_idx = rev_series.idxmax()
+    peak_date = peak_idx.date()
+    peak_val = float(rev_series.loc[peak_idx])
+    events.append(
+        ChartEvent(
+            date=peak_date,
+            label=f"Maior pico ({fmt_brl_compact(peak_val)})",
+            event_type="peak",
+        )
+    )
+
+    all_dates = {p.date for p in series_points}
+    bf_date = date(2026, 11, 27)
+    if bf_date in all_dates:
+        events.append(
+            ChartEvent(
+                date=bf_date,
+                label="Black Friday",
+                event_type="commercial",
+            )
+        )
+    xmas_eve = date(2026, 12, 24)
+    if xmas_eve in all_dates:
+        events.append(
+            ChartEvent(
+                date=xmas_eve,
+                label="Natal (24–25/12)",
+                event_type="holiday",
             )
         )
 
-    return series_points
+    return series_points, forecast_summary, events
 
 
 def analyze_executive(
@@ -138,18 +238,18 @@ def analyze_executive(
     prev_ok = prev_all[~prev_all["is_canceled"]]
 
     gross_total = float(ok["gross_revenue"].sum())
-    net_total = float(ok["net_profit"].sum())
-    net_margin = (net_total / gross_total * 100.0) if gross_total > 0 else 0.0
+    contrib_total = float(ok["net_profit"].sum())
+    contrib_margin_pct = (contrib_total / gross_total * 100.0) if gross_total > 0 else 0.0
     avg_ticket = float(ok["gross_revenue"].mean()) if len(ok) > 0 else 0.0
     cancel_rate = float(df["is_canceled"].mean() * 100.0) if len(df) > 0 else 0.0
     avg_rating = float(ok["rating"].dropna().mean()) if len(ok) > 0 else 0.0
 
     rec_gross = float(recent_ok["gross_revenue"].sum())
     prev_gross = float(prev_ok["gross_revenue"].sum())
-    rec_net = float(recent_ok["net_profit"].sum())
-    prev_net = float(prev_ok["net_profit"].sum())
-    rec_margin = (rec_net / rec_gross * 100.0) if rec_gross > 0 else 0.0
-    prev_margin = (prev_net / prev_gross * 100.0) if prev_gross > 0 else 0.0
+    rec_contrib = float(recent_ok["net_profit"].sum())
+    prev_contrib = float(prev_ok["net_profit"].sum())
+    rec_margin = (rec_contrib / rec_gross * 100.0) if rec_gross > 0 else 0.0
+    prev_margin = (prev_contrib / prev_gross * 100.0) if prev_gross > 0 else 0.0
     rec_ticket = float(recent_ok["gross_revenue"].mean()) if len(recent_ok) > 0 else 0.0
     prev_ticket = float(prev_ok["gross_revenue"].mean()) if len(prev_ok) > 0 else 0.0
     rec_cancel = float(recent_all["is_canceled"].mean() * 100.0) if len(recent_all) > 0 else 0.0
@@ -157,85 +257,103 @@ def analyze_executive(
     rec_rating = float(recent_ok["rating"].dropna().mean()) if len(recent_ok) > 0 else 0.0
     prev_rating = float(prev_ok["rating"].dropna().mean()) if len(prev_ok) > 0 else 0.0
 
+    gross_delta = _pct_delta(rec_gross, prev_gross)
+    contrib_delta = _pct_delta(rec_contrib, prev_contrib)
+    margin_delta_pp = round(rec_margin - prev_margin, 1)
+    ticket_delta = _pct_delta(rec_ticket, prev_ticket)
+    cancel_delta_pp = round(rec_cancel - prev_cancel, 1)
+    rating_delta_pts = round(rec_rating - prev_rating, 2)
+
     kpis = [
         KpiMetric(
             id="gross_revenue",
             label="Faturamento Bruto (90d)",
             value=round(gross_total, 2),
-            delta_pct=_pct_delta(rec_gross, prev_gross),
+            delta_value=gross_delta,
+            delta_unit="pct",
+            higher_is_better=True,
             unit="BRL",
-            status="positive",
+            status=_delta_status(gross_delta, higher_is_better=True),
             helper_text="Receita total de pedidos concluídos nos últimos 90 dias.",
         ),
         KpiMetric(
-            id="net_profit",
-            label="Lucro Operacional (90d)",
-            value=round(net_total, 2),
-            delta_pct=_pct_delta(rec_net, prev_net),
+            id="contribution_margin",
+            label="Margem de Contribuição (90d)",
+            value=round(contrib_total, 2),
+            delta_value=contrib_delta,
+            delta_unit="pct",
+            higher_is_better=True,
             unit="BRL",
-            status="positive" if net_margin >= 30.0 else "warning",
-            helper_text="Após CMV, comissões, taxas, cupons, embalagem e entrega.",
+            status=_delta_status(contrib_delta, higher_is_better=True),
+            helper_text="Após CMV, comissões, taxas, cupons, embalagem e entrega — antes de custos fixos.",
         ),
         KpiMetric(
-            id="net_margin",
-            label="Margem Operacional",
-            value=round(net_margin, 1),
-            delta_pct=round(rec_margin - prev_margin, 1),
+            id="contribution_margin_pct",
+            label="Margem de Contribuição (%)",
+            value=round(contrib_margin_pct, 1),
+            delta_value=margin_delta_pp,
+            delta_unit="pp",
+            higher_is_better=True,
             unit="pct",
-            status="warning" if net_margin < 35.0 else "positive",
-            helper_text="Pressionada pelas taxas e cupons acumulados no iFood.",
+            status=_delta_status(margin_delta_pp, higher_is_better=True),
+            helper_text="Antes de folha, aluguel e energia; pressionada por taxas e cupons no iFood.",
         ),
         KpiMetric(
             id="avg_ticket",
             label="Ticket Médio",
             value=round(avg_ticket, 2),
-            delta_pct=_pct_delta(rec_ticket, prev_ticket),
+            delta_value=ticket_delta,
+            delta_unit="pct",
+            higher_is_better=True,
             unit="BRL",
-            status="neutral",
+            status=_delta_status(ticket_delta, higher_is_better=True),
             helper_text="Média por pedido concluído considerando todos os canais.",
         ),
         KpiMetric(
             id="cancel_rate",
             label="Taxa de Cancelamento",
             value=round(cancel_rate, 1),
-            delta_pct=round(rec_cancel - prev_cancel, 1),
+            delta_value=cancel_delta_pp,
+            delta_unit="pp",
+            higher_is_better=False,
             unit="pct",
-            status="critical" if cancel_rate >= 5.0 else "warning",
-            helper_text=f"Salta para {operations.peak_cancel_rate_pct:.1f}% no pico de sex/sáb.",
+            status="critical"
+            if cancel_rate >= 5.0
+            else _delta_status(cancel_delta_pp, higher_is_better=False),
+            helper_text=f"Salta para {fmt_pct(operations.peak_cancel_rate_pct)} no pico de sex/sáb.",
         ),
         KpiMetric(
             id="avg_rating",
             label="Avaliação Média",
             value=round(avg_rating, 2),
-            delta_pct=round(rec_rating - prev_rating, 2),
+            delta_value=rating_delta_pts,
+            delta_unit="pts",
+            higher_is_better=True,
             unit="rating",
-            status="positive" if avg_rating >= 4.6 else "warning",
-            helper_text="Cai quando o tempo total ultrapassa 45 minutos.",
+            status=_delta_status(rating_delta_pts, higher_is_better=True),
+            helper_text=(
+                f"Cai para {fmt_num(operations.over_60m_avg_rating, 2)} quando o pedido passa de 60 min."
+            ),
         ),
     ]
 
-    # --- IMPACTO FINANCEIRO POR PILAR (MENSAL) ---
+    # --- 1. FINANÇAS (VAZAMENTO COMPROVADO + HIPÓTESE DE MIGRAÇÃO) ---
     sim_p = finance.simulator
-    profit_gain_per_migrated = max(
-        0.0, sim_p.whatsapp_avg_profit_per_order - sim_p.ifood_avg_profit_per_order
+    gain_per_migrated = max(
+        0.0,
+        sim_p.whatsapp_avg_contribution_per_order
+        - sim_p.ifood_avg_contribution_per_order,
     )
-    finance_monthly_impact = (
-        sim_p.monthly_ifood_orders
-        * (sim_p.default_migration_pct / 100.0)
-        * profit_gain_per_migrated
-        + sim_p.ifood_loss_orders_monthly_leak_brl
-    )
+    proven_ifood_leak = sim_p.ifood_loss_orders_monthly_leak_brl
+    hyp_migration_cons = sim_p.monthly_ifood_orders * 0.10 * gain_per_migrated
+    hyp_migration_base = sim_p.monthly_ifood_orders * 0.25 * gain_per_migrated
+    hyp_migration_opt = sim_p.monthly_ifood_orders * 0.35 * gain_per_migrated
 
-    menu_monthly_impact = sum(
-        r.incremental_monthly_revenue_brl * 0.65 for r in menu.cross_sell_rules[:4]
-    )
+    fin_cons = proven_ifood_leak + hyp_migration_cons
+    fin_base = proven_ifood_leak + hyp_migration_base
+    fin_opt = proven_ifood_leak + hyp_migration_opt
 
-    avg_margin_ratio = (net_total / gross_total) if gross_total > 0 else 0.30
-    # Reduzir metade dos cancelamentos excedentes do pico
-    ops_monthly_impact = (
-        (operations.peak_lost_revenue_brl / months) * 0.55 * avg_margin_ratio
-    )
-
+    # --- 2. GEOMARKETING (FRETE DEFICITÁRIO + EXPANSÃO EM OCEANO AZUL AJUSTADO) ---
     logistics_alerts = [
         n for n in geomarketing.neighborhoods if n.opportunity_tag == "logistics_alert"
     ]
@@ -248,11 +366,23 @@ def analyze_executive(
         (n.orders / months) * max(0.0, -n.net_delivery_margin_per_order)
         for n in logistics_alerts
     )
-    blue_ocean_monthly_gain = sum(
-        (n.orders / months) * 0.45 * (n.net_profit / max(1, n.orders))
+    blue_ocean_base_gain = sum(
+        (n.orders / months) * 0.40 * (n.contribution_margin / max(1, n.orders))
         for n in blue_oceans[:2]
     )
-    geo_monthly_impact = freight_subsidy_monthly + blue_ocean_monthly_gain
+    geo_cons = freight_subsidy_monthly * 0.70 + blue_ocean_base_gain * 0.50
+    geo_base = freight_subsidy_monthly + blue_ocean_base_gain
+    geo_opt = freight_subsidy_monthly + blue_ocean_base_gain * 1.45
+
+    # --- 3. OPERAÇÃO (CANCELAMENTOS DO PICO E FAIXA > 60 MIN) ---
+    ops_base = operations.recoverable_monthly_contribution_brl
+    ops_cons = ops_base * 0.60
+    ops_opt = ops_base * 1.35
+
+    # --- 4. CARDÁPIO / CROSS-SELL (SOMA EXATA DAS REGRAS LISTADAS) ---
+    menu_base = menu.cross_sell_total_monthly_contribution_brl
+    menu_cons = menu_base * 0.60
+    menu_opt = menu_base * 1.30
 
     ifood_ch = next(c for c in finance.channels if c.channel_id == "ifood")
     wpp_ch = next(c for c in finance.channels if c.channel_id == "whatsapp_proprio")
@@ -261,92 +391,161 @@ def analyze_executive(
         operations.bottleneck_items[0] if operations.bottleneck_items else None
     )
     top_blue = blue_oceans[0] if blue_oceans else geomarketing.neighborhoods[0]
+    second_blue = blue_oceans[1] if len(blue_oceans) > 1 else top_blue
     worst_log = (
         min(logistics_alerts, key=lambda n: n.net_delivery_margin_per_order)
         if logistics_alerts
         else geomarketing.neighborhoods[-1]
+    )
+    soda_item = next((i for i in menu.items if i.item_id == "BEB-02"), None)
+    soda_margin_txt = (
+        fmt_pct(soda_item.margin_pct) if soda_item is not None else "82,7%"
     )
 
     insights = [
         ExecutiveInsight(
             id="insight-finance-ifood-leak",
             pillar="finance",
-            severity="high",
-            title="Vazamento de margem e pedidos negativos no iFood",
+            urgency="high",
+            impact_level=_impact_level(fin_base),
+            title="Vazamento de margem e dependência do iFood",
             summary=(
-                f"O iFood concentra {ifood_ch.revenue_share_pct:.1f}% da receita, mas "
-                f"entrega margem de {ifood_ch.net_margin_pct:.1f}% (vs. "
-                f"{wpp_ch.net_margin_pct:.1f}% no canal próprio), com "
-                f"{ifood_ch.loss_making_orders_count} pedidos dando prejuízo líquido."
+                f"O iFood concentra {fmt_pct(ifood_ch.revenue_share_pct)} da receita, mas "
+                f"entrega contribuição de {fmt_pct(ifood_ch.contribution_margin_pct)} (vs. "
+                f"{fmt_pct(wpp_ch.contribution_margin_pct)} no WhatsApp), com "
+                f"{fmt_int(ifood_ch.loss_making_orders_count)} pedidos dando prejuízo líquido."
             ),
-            estimated_monthly_impact_brl=round(max(0.0, finance_monthly_impact), 2),
+            estimated_monthly_impact_brl=round(fin_base, 2),
+            proven_monthly_impact_brl=round(proven_ifood_leak, 2),
+            hypothesis_monthly_impact_brl=round(hyp_migration_base, 2),
+            scenario_conservative_brl=round(fin_cons, 2),
+            scenario_base_brl=round(fin_base, 2),
+            scenario_optimistic_brl=round(fin_opt, 2),
+            methodology=(
+                f"Vazamento comprovado: {fmt_brl(proven_ifood_leak)}/mês em pedidos com "
+                f"margem negativa no iFood. Hipótese base (+{fmt_brl(hyp_migration_base)}/mês): "
+                f"migrar 25% de {fmt_int(sim_p.monthly_ifood_orders)} pedidos/mês para o WhatsApp, "
+                f"ganhando {fmt_brl(gain_per_migrated)} por pedido (conservador: 10%; otimista: 35%)."
+            ),
             recommended_action=(
                 "Bloquear cupons cumulativos em Costela Defumada e Combo Casal no iFood "
-                "e migrar 25% da base recorrente para o cardápio próprio com encarte QR."
-            ),
-        ),
-        ExecutiveInsight(
-            id="insight-ops-peak-bottleneck",
-            pillar="operations",
-            severity="high",
-            title="Gargalo na chapa de sexta e sábado derruba conversão",
-            summary=(
-                f"Entre 20h e 22h de sexta/sábado o preparo sobe para "
-                f"{operations.peak_avg_prep_min:.1f} min e os cancelamentos chegam a "
-                f"{operations.peak_cancel_rate_pct:.1f}% (3x a taxa fora de pico)."
-            ),
-            estimated_monthly_impact_brl=round(max(0.0, ops_monthly_impact), 2),
-            recommended_action=(
-                f"Pré-finalizar mise en place de "
-                f"{top_bottleneck.name if top_bottleneck else 'itens lentos'} antes das "
-                f"19h30 ou limitar pedidos complexos no horário de pico."
+                "e incentivar recompra no WhatsApp próprio com encarte QR e cupom exclusivo."
             ),
         ),
         ExecutiveInsight(
             id="insight-geo-blue-ocean-and-freight",
             pillar="geomarketing",
-            severity="medium",
-            title=f"Oceano Azul em {top_blue.name} e subsídio em {worst_log.name}",
+            urgency="medium",
+            impact_level=_impact_level(geo_base),
+            title=f"Expansão em {top_blue.name} e ajuste de frete em {worst_log.name}",
             summary=(
-                f"{top_blue.name} tem entrega rápida ({top_blue.avg_delivery_min:.0f} min) "
-                f"e alto potencial com baixa penetração, enquanto {worst_log.name} "
-                f"consome R$ {abs(worst_log.net_delivery_margin_per_order):.2f}/pedido em frete."
+                f"{top_blue.name} lidera o Oceano Azul ajustado (penetração de "
+                f"{fmt_pct(top_blue.current_penetration * 100, 0)} e entrega de "
+                f"{fmt_num(top_blue.avg_delivery_min, 0)} min), enquanto {worst_log.name} "
+                f"gera déficit de {fmt_brl(abs(worst_log.net_delivery_margin_per_order))}/pedido no frete."
             ),
-            estimated_monthly_impact_brl=round(max(0.0, geo_monthly_impact), 2),
+            estimated_monthly_impact_brl=round(geo_base, 2),
+            proven_monthly_impact_brl=round(freight_subsidy_monthly, 2),
+            hypothesis_monthly_impact_brl=round(blue_ocean_base_gain, 2),
+            scenario_conservative_brl=round(geo_cons, 2),
+            scenario_base_brl=round(geo_base, 2),
+            scenario_optimistic_brl=round(geo_opt, 2),
+            methodology=(
+                f"Subsídio comprovado de frete em zonas críticas: {fmt_brl(freight_subsidy_monthly)}/mês. "
+                f"Expansão base (+{fmt_brl(blue_ocean_base_gain)}/mês): elevar em 40% o volume em "
+                f"{top_blue.name} e {second_blue.name} via canal próprio (conservador: +20%; otimista: +58%)."
+            ),
             recommended_action=(
-                f"Direcionar anúncios locais e influenciadores para {top_blue.name}/Gurilândia "
-                f"e recalibrar frete e pedido mínimo para {worst_log.name}."
+                f"Priorizar mídia local e influenciador em {top_blue.name} (seg–qua), "
+                f"exigir pedido mínimo em bairros de frete apertado e recalibrar a taxa para {worst_log.name}."
+            ),
+        ),
+        ExecutiveInsight(
+            id="insight-ops-peak-bottleneck",
+            pillar="operations",
+            urgency="high",
+            impact_level=_impact_level(ops_base),
+            title="Atrasos > 60 min e gargalo na chapa derrubam nota e conversão",
+            summary=(
+                f"Nos {fmt_int(operations.over_60m_orders)} pedidos acima de 60 min, o cancelamento "
+                f"sobe para {fmt_pct(operations.over_60m_cancel_rate_pct)} e a nota despenca para "
+                f"{fmt_num(operations.over_60m_avg_rating, 2)}. No pico (sex/sáb 20h–21h), o preparo "
+                f"atinge {fmt_min(operations.peak_avg_prep_min)}."
+            ),
+            estimated_monthly_impact_brl=round(ops_base, 2),
+            proven_monthly_impact_brl=round(ops_base, 2),
+            hypothesis_monthly_impact_brl=0.0,
+            scenario_conservative_brl=round(ops_cons, 2),
+            scenario_base_brl=round(ops_base, 2),
+            scenario_optimistic_brl=round(ops_opt, 2),
+            methodology=(
+                f"Receita perdida por cancelamento em 90d: {fmt_brl_compact(operations.total_canceled_revenue_90d_brl)} "
+                f"no total, sendo {fmt_brl_compact(operations.peak_canceled_revenue_90d_brl)} no pico de sex/sáb. "
+                f"Cenário base estima recuperar 55% dos cancelamentos do pico mantendo a margem de contribuição média "
+                f"(conservador: 33%; otimista: 74%)."
+            ),
+            recommended_action=(
+                f"Pré-finalizar mise en place de "
+                f"{top_bottleneck.name if top_bottleneck else 'Combo Casal e Costela'} antes das "
+                f"19h30 e concentrar ações promocionais de segunda a quarta."
             ),
         ),
         ExecutiveInsight(
             id="insight-menu-cross-sell-gap",
             pillar="menu",
-            severity="medium",
-            title="Dinheiro deixado na mesa em adicionais no WhatsApp",
+            urgency="medium",
+            impact_level=_impact_level(menu_base),
+            title="Oferta ativa de adicionais no WhatsApp (Cross-Sell)",
             summary=(
-                f"Na regra {top_rule.antecedent_name} -> {top_rule.consequent_name} "
-                f"(lift {top_rule.lift:.2f}x), a conversão cai de "
-                f"{top_rule.overall_attachment_pct:.1f}% no geral para "
-                f"{top_rule.whatsapp_attachment_pct:.1f}% no WhatsApp."
+                f"Na combinação de maior impacto, {top_rule.antecedent_name} → "
+                f"{top_rule.consequent_name} (lift {fmt_lift(top_rule.lift)}), a adesão cai de "
+                f"{fmt_pct(top_rule.overall_attachment_pct)} no geral para "
+                f"{fmt_pct(top_rule.whatsapp_attachment_pct)} no WhatsApp "
+                f"({fmt_brl(top_rule.incremental_monthly_revenue_brl)}/mês em receita só neste par)."
                 if top_rule
                 else "Baixa taxa de adicionais e bebidas de alta margem no canal próprio."
             ),
-            estimated_monthly_impact_brl=round(max(0.0, menu_monthly_impact), 2),
+            estimated_monthly_impact_brl=round(menu_base, 2),
+            proven_monthly_impact_brl=0.0,
+            hypothesis_monthly_impact_brl=round(menu_base, 2),
+            scenario_conservative_brl=round(menu_cons, 2),
+            scenario_base_brl=round(menu_base, 2),
+            scenario_optimistic_brl=round(menu_opt, 2),
+            methodology=(
+                f"Soma exata das {len(menu.cross_sell_rules)} regras mineradas por FP-Growth: "
+                f"{fmt_brl(menu.cross_sell_total_monthly_revenue_brl)}/mês em receita adicional "
+                f"ao fechar 75% do gap de adesão no WhatsApp, gerando "
+                f"{fmt_brl(menu_base)}/mês em margem de contribuição."
+            ),
             recommended_action=(
-                "Ativar sugestão automática de batatas e Soda Italiana (margem > 80%) "
-                "no fluxo de fechamento do WhatsApp."
+                f"Ativar sugestão automática no WhatsApp de Batata Cheddar & Bacon, Batata Rústica "
+                f"e Soda Italiana (único item com margem acima de 80%: {soda_margin_txt})."
             ),
         ),
     ]
 
-    recoverable_total = sum(i.estimated_monthly_impact_brl for i in insights)
-    daily_series = _build_daily_series_with_forecast(orders_df, forecast_days=14)
+    monthly_baseline = contrib_total / months
+    rec_base = sum(i.scenario_base_brl for i in insights)
+    rec_cons = sum(i.scenario_conservative_brl for i in insights)
+    rec_opt = sum(i.scenario_optimistic_brl for i in insights)
+    uplift_pct = (rec_base / monthly_baseline * 100.0) if monthly_baseline > 0 else 0.0
+
+    daily_series, forecast_summary, chart_events = _build_daily_series_with_forecast(
+        orders_df, forecast_days=14
+    )
 
     return ExecutiveSection(
         kpis=kpis,
-        recoverable_monthly_profit_brl=round(recoverable_total, 2),
+        monthly_contribution_baseline_brl=round(monthly_baseline, 2),
+        recoverable_monthly_contribution_brl=round(rec_base, 2),
+        recoverable_monthly_conservative_brl=round(rec_cons, 2),
+        recoverable_monthly_optimistic_brl=round(rec_opt, 2),
+        recoverable_uplift_pct=round(uplift_pct, 1),
+        recoverable_annual_contribution_brl=round(rec_base * 12.0, 2),
         insights=sorted(
             insights, key=lambda x: x.estimated_monthly_impact_brl, reverse=True
         ),
         daily_series=daily_series,
+        forecast_summary=forecast_summary,
+        chart_events=chart_events,
     )

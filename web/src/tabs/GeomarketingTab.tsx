@@ -13,7 +13,7 @@ import type {
   NeighborhoodGeoMetric,
   OpportunityTag,
 } from "../types/dashboard";
-import { formatBRL, formatPct } from "../utils/format";
+import { formatBRL, formatMin, formatNum, formatPct } from "../utils/format";
 
 interface GeomarketingTabProps {
   geomarketing: GeomarketingSection;
@@ -93,7 +93,7 @@ export function GeomarketingTab({ geomarketing }: GeomarketingTabProps) {
           </p>
           <p className="mt-1 text-[11px] text-slate-500">
             Raio máximo atendido:{" "}
-            <strong>{maxDistanceKm.toFixed(1).replace(".", ",")} km</strong>
+            <strong>{formatNum(maxDistanceKm, 1)} km</strong>
           </p>
         </article>
 
@@ -101,18 +101,19 @@ export function GeomarketingTab({ geomarketing }: GeomarketingTabProps) {
           <article className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 shadow-2xs">
             <div className="flex items-center gap-1.5 text-xs font-medium text-emerald-800">
               <Compass className="h-3.5 w-3.5" />
-              Maior Oceano Azul
+              1º Oceano Azul Ajustado
             </div>
             <p className="mt-2 truncate text-lg font-bold text-emerald-900 sm:text-xl">
               {topBlueOcean.name}
             </p>
             <p className="mt-1 text-[11px] text-emerald-700">
-              Penetração de{" "}
+              Score{" "}
+              <strong>{formatNum(topBlueOcean.blue_ocean_score, 1)}</strong> •
+              Frete{" "}
               <strong>
-                {formatPct(topBlueOcean.current_penetration * 100, 0)}
-              </strong>{" "}
-              • Entrega em{" "}
-              <strong>{topBlueOcean.avg_delivery_min.toFixed(0)} min</strong>
+                {topBlueOcean.net_delivery_margin_per_order >= 0 ? "+" : ""}
+                {formatBRL(topBlueOcean.net_delivery_margin_per_order)}/ped.
+              </strong>
             </p>
           </article>
         )}
@@ -127,7 +128,7 @@ export function GeomarketingTab({ geomarketing }: GeomarketingTabProps) {
               {worstLogistics.name}
             </p>
             <p className="mt-1 text-[11px] text-rose-700">
-              <strong>{worstLogistics.avg_delivery_min.toFixed(0)} min</strong>{" "}
+              <strong>{formatNum(worstLogistics.avg_delivery_min, 0)} min</strong>{" "}
               • Frete:{" "}
               <strong>
                 {formatBRL(worstLogistics.net_delivery_margin_per_order)}/ped.
@@ -145,12 +146,12 @@ export function GeomarketingTab({ geomarketing }: GeomarketingTabProps) {
             {formatBRL(totalFreightDeficit90d)}
           </p>
           <p className="mt-1 text-[11px] text-slate-500">
-            Diferença entre custo de motoboy e taxa cobrada em zonas deficitárias
+            Déficit entre custo de entregador e taxa cobrada em zonas críticas
           </p>
         </article>
       </section>
 
-      {/* SELETOR DE LENTES */}
+      {/* SELETOR DE LENTES + MAPA + INSPECTOR */}
       <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -182,7 +183,6 @@ export function GeomarketingTab({ geomarketing }: GeomarketingTabProps) {
           </div>
         </div>
 
-        {/* MAPA + PAINEL LATERAL DO BAIRRO SELECIONADO */}
         <div className="mt-4 grid gap-4 lg:grid-cols-3">
           <div className="lg:col-span-2">
             <TaubateGeoMap
@@ -205,8 +205,8 @@ export function GeomarketingTab({ geomarketing }: GeomarketingTabProps) {
                   </span>
                   <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
                     <Navigation className="h-3 w-3" />
-                    {selectedNb.distance_km.toFixed(1).replace(".", ",")} km •
-                    Renda {selectedNb.income_tier}
+                    {formatNum(selectedNb.distance_km, 1)} km • Renda{" "}
+                    {selectedNb.income_tier}
                   </span>
                 </div>
 
@@ -226,9 +226,9 @@ export function GeomarketingTab({ geomarketing }: GeomarketingTabProps) {
                   </div>
 
                   <div className="rounded-lg border border-slate-200 bg-white p-2.5">
-                    <span className="text-slate-500">Lucro Líquido</span>
+                    <span className="text-slate-500">Contribuição</span>
                     <strong className="mt-0.5 block text-sm text-lume-emerald">
-                      {formatBRL(selectedNb.net_profit)}
+                      {formatBRL(selectedNb.contribution_margin)}
                     </strong>
                     <span className="text-[11px] text-slate-400">
                       Ticket: {formatBRL(selectedNb.avg_ticket)}
@@ -239,13 +239,12 @@ export function GeomarketingTab({ geomarketing }: GeomarketingTabProps) {
                     <span className="text-slate-500">Tempo de Entrega</span>
                     <strong
                       className={`mt-0.5 block text-sm ${
-                        selectedNb.avg_delivery_min >= 40
+                        selectedNb.avg_delivery_min >= 37
                           ? "text-rose-700"
                           : "text-slate-900"
                       }`}
                     >
-                      {selectedNb.avg_delivery_min.toFixed(1).replace(".", ",")}{" "}
-                      min
+                      {formatMin(selectedNb.avg_delivery_min)}
                     </strong>
                     <span className="text-[11px] text-slate-400">
                       Cancel.: {formatPct(selectedNb.cancel_rate_pct)}
@@ -271,28 +270,30 @@ export function GeomarketingTab({ geomarketing }: GeomarketingTabProps) {
                   </div>
                 </div>
 
-                {/* BARRA DE PENETRAÇÃO vs POTENCIAL */}
+                {/* SCORE AJUSTADO vs BRUTO */}
                 <div className="mt-3 rounded-lg border border-slate-200 bg-white p-3 text-xs">
                   <div className="flex justify-between text-slate-600">
-                    <span>Penetração atual estimada</span>
-                    <strong className="text-lume-navy">
-                      {formatPct(selectedNb.current_penetration * 100, 0)}
+                    <span>Score Oceano Azul (ajustado)</span>
+                    <strong className="text-emerald-700">
+                      {formatNum(selectedNb.blue_ocean_score, 1)}
                     </strong>
                   </div>
                   <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-slate-200">
                     <div
-                      className="h-full rounded-full bg-lume-navy"
+                      className="h-full rounded-full bg-emerald-600"
                       style={{
-                        width: `${Math.min(100, selectedNb.current_penetration * 100)}%`,
+                        width: `${Math.min(100, selectedNb.blue_ocean_score)}%`,
                       }}
                     />
                   </div>
                   <div className="mt-1.5 flex justify-between text-[11px] text-slate-500">
-                    <span>Índice potencial: {selectedNb.potential_index}/100</span>
                     <span>
-                      Score Oceano Azul:{" "}
-                      <strong className="text-emerald-700">
-                        {selectedNb.blue_ocean_score.toFixed(1).replace(".", ",")}
+                      Bruto: {formatNum(selectedNb.raw_blue_ocean_score, 1)}
+                    </span>
+                    <span>
+                      Fator logístico:{" "}
+                      <strong>
+                        {formatPct(selectedNb.logistics_penalty_factor * 100, 0)}
                       </strong>
                     </span>
                   </div>
@@ -322,7 +323,7 @@ export function GeomarketingTab({ geomarketing }: GeomarketingTabProps) {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] border-collapse text-left text-xs sm:text-sm">
+          <table className="w-full min-w-[780px] border-collapse text-left text-xs sm:text-sm">
             <thead>
               <tr className="border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase">
                 <th className="py-2.5 pr-3">Bairro</th>
@@ -332,7 +333,7 @@ export function GeomarketingTab({ geomarketing }: GeomarketingTabProps) {
                 <th className="px-3 py-2.5 text-right">Faturamento</th>
                 <th className="px-3 py-2.5 text-right">Entrega</th>
                 <th className="px-3 py-2.5 text-right">Saldo Frete</th>
-                <th className="py-2.5 pl-3 text-right">Score Azul</th>
+                <th className="py-2.5 pl-3 text-right">Score Ajustado</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -364,7 +365,7 @@ export function GeomarketingTab({ geomarketing }: GeomarketingTabProps) {
                       </span>
                     </td>
                     <td className="px-3 py-3 text-right text-slate-600">
-                      {nb.distance_km.toFixed(1).replace(".", ",")} km
+                      {formatNum(nb.distance_km, 1)} km
                     </td>
                     <td className="px-3 py-3 text-right text-slate-700">
                       {nb.orders.toLocaleString("pt-BR")}
@@ -375,12 +376,12 @@ export function GeomarketingTab({ geomarketing }: GeomarketingTabProps) {
                     <td className="px-3 py-3 text-right">
                       <span
                         className={
-                          nb.avg_delivery_min >= 40
+                          nb.avg_delivery_min >= 37
                             ? "font-semibold text-rose-700"
                             : "text-slate-700"
                         }
                       >
-                        {nb.avg_delivery_min.toFixed(1).replace(".", ",")} min
+                        {formatMin(nb.avg_delivery_min)}
                       </span>
                     </td>
                     <td className="px-3 py-3 text-right">
@@ -396,7 +397,10 @@ export function GeomarketingTab({ geomarketing }: GeomarketingTabProps) {
                       </span>
                     </td>
                     <td className="py-3 pl-3 text-right font-semibold text-lume-navy">
-                      {nb.blue_ocean_score.toFixed(1).replace(".", ",")}
+                      {formatNum(nb.blue_ocean_score, 1)}
+                      <span className="block text-[10px] font-normal text-slate-400">
+                        bruto: {formatNum(nb.raw_blue_ocean_score, 1)}
+                      </span>
                     </td>
                   </tr>
                 );
