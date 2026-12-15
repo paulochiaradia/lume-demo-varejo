@@ -97,6 +97,35 @@ class ChartEvent(StrictModel):
     label: str
     event_type: ChartEventType
 
+class CustomerBaseSummary(StrictModel):
+    unique_customers: int = Field(ge=0)
+    repeat_customers: int = Field(ge=0)
+    repeat_rate_pct: float = Field(ge=0, le=100)
+    avg_orders_per_customer: float = Field(ge=0)
+    new_customers_last_30d: int = Field(ge=0)
+
+
+class PaymentMethodMetric(StrictModel):
+    method_id: str
+    label: str
+    short_label: str
+    orders: int = Field(ge=0)
+    order_share_pct: float = Field(ge=0, le=100)
+    gross_revenue: float = Field(ge=0)
+    revenue_share_pct: float = Field(ge=0, le=100)
+    effective_fee_pct: float = Field(ge=0)
+    total_fees_brl: float = Field(ge=0)
+    settlement_label: str
+
+
+class TopSellingItem(StrictModel):
+    item_id: str
+    name: str
+    category: str
+    units_sold: int = Field(ge=0)
+    revenue: float = Field(ge=0)
+    unit_contribution_margin: float
+    quadrant: MenuQuadrant
 
 class ExecutiveSection(StrictModel):
     kpis: list[KpiMetric]
@@ -110,6 +139,9 @@ class ExecutiveSection(StrictModel):
     daily_series: list[DailySeriesPoint]
     forecast_summary: ForecastSummary
     chart_events: list[ChartEvent]
+    customer_summary: CustomerBaseSummary
+    payment_methods: list[PaymentMethodMetric]
+    top_items: list[TopSellingItem]
 
 
 # --- ABA 2: FINANÇAS & CANAIS ---

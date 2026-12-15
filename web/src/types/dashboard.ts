@@ -86,6 +86,37 @@ export interface ChartEvent {
   event_type: ChartEventType;
 }
 
+export interface CustomerBaseSummary {
+  unique_customers: number;
+  repeat_customers: number;
+  repeat_rate_pct: number;
+  avg_orders_per_customer: number;
+  new_customers_last_30d: number;
+}
+
+export interface PaymentMethodMetric {
+  method_id: string;
+  label: string;
+  short_label: string;
+  orders: number;
+  order_share_pct: number;
+  gross_revenue: number;
+  revenue_share_pct: number;
+  effective_fee_pct: number;
+  total_fees_brl: number;
+  settlement_label: string;
+}
+
+export interface TopSellingItem {
+  item_id: string;
+  name: string;
+  category: string;
+  units_sold: number;
+  revenue: number;
+  unit_contribution_margin: number;
+  quadrant: MenuQuadrant;
+}
+
 export interface ExecutiveSection {
   kpis: KpiMetric[];
   monthly_contribution_baseline_brl: number;
@@ -98,6 +129,9 @@ export interface ExecutiveSection {
   daily_series: DailySeriesPoint[];
   forecast_summary: ForecastSummary;
   chart_events: ChartEvent[];
+  customer_summary: CustomerBaseSummary;
+  payment_methods: PaymentMethodMetric[];
+  top_items: TopSellingItem[];
 }
 
 // --- ABA 2: FINANÇAS & CANAIS ---
