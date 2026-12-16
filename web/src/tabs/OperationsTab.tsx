@@ -1,9 +1,16 @@
-import { AlertOctagon, Clock, Flame, Gauge, Star } from "lucide-react";
+import { useState } from "react";
+import {
+  AlertTriangle,
+  Clock,
+  Flame,
+  Info,
+  Star,
+  TrendingUp,
+} from "lucide-react";
 import { DelayImpactChart } from "../components/charts/DelayImpactChart";
-import { OpsHeatmapChart } from "../components/charts/OpsHeatmapChart";
+import { OperationsHeatmap } from "../components/charts/OpsHeatmapChart";
 import type { OperationsSection } from "../types/dashboard";
 import {
-  formatBRL,
   formatBRLCompact,
   formatMin,
   formatNum,
@@ -15,125 +22,136 @@ interface OperationsTabProps {
 }
 
 export function OperationsTab({ operations }: OperationsTabProps) {
-  const cancelMultiplier =
+  const [showBasisNote, setShowBasisNote] = useState(false);
+
+  const peakVsOffpeakRatio =
     operations.offpeak_cancel_rate_pct > 0
       ? operations.peak_cancel_rate_pct / operations.offpeak_cancel_rate_pct
       : 0;
 
   return (
-    <div className="space-y-6">
-      {/* DESTAQUE PRINCIPAL: FAIXA CRÍTICA > 60 MIN */}
-      <section className="rounded-2xl border border-rose-200 bg-rose-50/70 p-4 sm:p-5">
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-semibold text-rose-800">
-              <AlertOctagon className="h-3.5 w-3.5" />
-              Ponto Crítico Operacional • Pedidos acima de 60 minutos
-            </span>
-            <h2 className="mt-1.5 text-base font-bold text-slate-900 sm:text-lg">
-              {operations.over_60m_orders.toLocaleString("pt-BR")} pedidos
-              ultrapassaram 60 min: cancelamento salta para{" "}
-              <span className="text-rose-700">
-                {formatPct(operations.over_60m_cancel_rate_pct)}
-              </span>{" "}
-              e a nota cai para{" "}
-              <span className="text-rose-700">
-                {formatNum(operations.over_60m_avg_rating, 2)} / 5
-              </span>
-            </h2>
-            <p className="mt-1 text-xs text-slate-600">
-              Reconciliação de perdas (90d):{" "}
-              <strong>
-                {formatBRLCompact(operations.total_canceled_revenue_90d_brl)}
-              </strong>{" "}
-              cancelados no total, sendo{" "}
-              <strong>
-                {formatBRLCompact(operations.peak_canceled_revenue_90d_brl)}
-              </strong>{" "}
-              no pico (sex/sáb 20h–21h) e{" "}
-              <strong>
-                {formatBRLCompact(operations.over_60m_canceled_revenue_90d_brl)}
-              </strong>{" "}
-              na faixa &gt; 60 min →{" "}
-              <strong className="text-lume-emerald">
-                {formatBRL(operations.recoverable_monthly_contribution_brl)}/mês
-              </strong>{" "}
-              de contribuição recuperável (reduzindo 55% dos cancelamentos do
-              pico).
-            </p>
-          </div>
+    <div className="space-y-4 sm:space-y-5">
+      {/* 1. HERO OPERACIONAL */}
+      <section className="rounded-3xl bg-gradient-to-br from-lume-navy to-lume-navy-dark p-5 text-white shadow-sm sm:p-6">
+        <div className="flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-blue-200 uppercase">
+            <Flame className="h-3.5 w-3.5" />
+            Cozinha & Pico • 90 dias
+          </span>
+          <button
+            type="button"
+            onClick={() => setShowBasisNote((v) => !v)}
+            className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-medium text-blue-100 transition hover:bg-white/20"
+          >
+            <Info className="h-3 w-3" />
+            Base
+          </button>
         </div>
+
+        <h2 className="mt-2.5 text-lg leading-snug font-bold tracking-tight sm:text-xl">
+          {operations.over_60m_orders.toLocaleString("pt-BR")} pedidos passaram
+          de 60 min — cancelamento salta para{" "}
+          <span className="text-rose-300">
+            {formatPct(operations.over_60m_cancel_rate_pct)}
+          </span>{" "}
+          e a nota cai para{" "}
+          <span className="text-amber-300">
+            {formatNum(operations.over_60m_avg_rating, 2)}
+          </span>
+          .
+        </h2>
+
+        <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-white/10 px-3.5 py-2.5 text-xs">
+          <span className="inline-flex items-center gap-1.5 text-blue-100">
+            <TrendingUp className="h-3.5 w-3.5 shrink-0 text-emerald-300" />
+            <span>
+              Margem recuperável no pico:{" "}
+              <strong className="text-emerald-300">
+                +{formatBRLCompact(operations.recoverable_monthly_contribution_brl)}
+                /mês
+              </strong>
+            </span>
+          </span>
+          <span className="text-[11px] text-blue-200">
+            Cancelados (90d):{" "}
+            <strong className="text-white">
+              {formatBRLCompact(operations.total_canceled_revenue_90d_brl)}
+            </strong>
+          </span>
+        </div>
+
+        {showBasisNote && (
+          <div className="mt-3 rounded-2xl bg-black/20 p-3 text-xs leading-relaxed text-blue-100">
+            Reconciliação de perdas (90 dias):{" "}
+            <strong>
+              {formatBRLCompact(operations.total_canceled_revenue_90d_brl)}
+            </strong>{" "}
+            cancelados no total, sendo{" "}
+            <strong>
+              {formatBRLCompact(operations.peak_canceled_revenue_90d_brl)}
+            </strong>{" "}
+            no pico (sex/sáb 20h–21h) e{" "}
+            <strong>
+              {formatBRLCompact(operations.over_60m_canceled_revenue_90d_brl)}
+            </strong>{" "}
+            na faixa acima de 60 min.
+          </div>
+        )}
       </section>
 
-      {/* KPIS OPERACIONAIS */}
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <article className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
-          <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
+      {/* 2. GRADE 2x2 DE KPIS OPERACIONAIS */}
+      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <article className="rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-2xs sm:p-4">
+          <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
             <Clock className="h-3.5 w-3.5 text-lume-navy" />
-            Preparo Médio Geral
+            Preparo médio geral
           </div>
-          <p className="mt-2 text-xl font-bold text-slate-900">
+          <p className="mt-1 text-xl font-bold text-slate-900">
             {formatMin(operations.avg_prep_min)}
           </p>
           <p className="mt-1 text-[11px] text-slate-500">
-            P90 (10% mais lentos):{" "}
-            <strong>{formatMin(operations.p90_prep_min)}</strong>
+            10% mais lentos: {formatMin(operations.p90_prep_min)}
           </p>
         </article>
 
-        <article className="rounded-xl border border-rose-200 bg-rose-50/40 p-4 shadow-2xs">
-          <div className="flex items-center gap-1.5 text-xs font-medium text-rose-700">
-            <Flame className="h-3.5 w-3.5" />
-            Preparo no Pico (Sex/Sáb)
+        <article className="rounded-2xl border border-rose-200/80 bg-rose-50/40 p-3.5 shadow-2xs sm:p-4">
+          <div className="flex items-center gap-1.5 text-[11px] font-medium text-rose-700">
+            <Flame className="h-3.5 w-3.5 text-rose-600" />
+            Preparo no pico
           </div>
-          <p className="mt-2 text-xl font-bold text-rose-700">
+          <p className="mt-1 text-xl font-bold text-rose-700">
             {formatMin(operations.peak_avg_prep_min)}
           </p>
-          <p className="mt-1 text-[11px] text-rose-600">
-            Janela crítica entre 20h e 21h59
+          <p className="mt-1 text-[11px] text-rose-700/80">
+            Sex e sáb entre 20h e 21h59
           </p>
         </article>
 
-        <article className="rounded-xl border border-rose-200 bg-rose-50/40 p-4 shadow-2xs">
-          <div className="flex items-center gap-1.5 text-xs font-medium text-rose-700">
-            <AlertOctagon className="h-3.5 w-3.5" />
-            Cancelamento no Pico
+        <article className="rounded-2xl border border-rose-200/80 bg-white p-3.5 shadow-2xs sm:p-4">
+          <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
+            <AlertTriangle className="h-3.5 w-3.5 text-rose-600" />
+            Cancelamento no pico
           </div>
-          <p className="mt-2 text-xl font-bold text-rose-700">
+          <p className="mt-1 text-xl font-bold text-rose-700">
             {formatPct(operations.peak_cancel_rate_pct)}
           </p>
-          <p className="mt-1 text-[11px] text-slate-600">
-            {formatNum(cancelMultiplier, 1)}× maior que fora de pico (
+          <p className="mt-1 text-[11px] text-slate-500">
+            {formatNum(peakVsOffpeakRatio, 1)}× maior que fora do pico (
             {formatPct(operations.offpeak_cancel_rate_pct)})
           </p>
         </article>
 
-        <article className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
-          <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
-            <Gauge className="h-3.5 w-3.5 text-amber-600" />
-            Receita Cancelada Total (90d)
-          </div>
-          <p className="mt-2 text-xl font-bold text-slate-900">
-            {formatBRLCompact(operations.total_canceled_revenue_90d_brl)}
-          </p>
-          <p className="mt-1 text-[11px] text-slate-500">
-            Pico sex/sáb:{" "}
-            <strong>
-              {formatBRLCompact(operations.peak_canceled_revenue_90d_brl)}
-            </strong>
-          </p>
-        </article>
-
-        <article className="col-span-2 rounded-xl border border-slate-200 bg-white p-4 shadow-2xs lg:col-span-1">
-          <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
+        <article className="rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-2xs sm:p-4">
+          <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
             <Star className="h-3.5 w-3.5 text-amber-500" />
-            Avaliação Média
+            Avaliação média
           </div>
-          <p className="mt-2 text-xl font-bold text-slate-900">
-            {formatNum(operations.avg_rating, 2)} / 5
+          <p className="mt-1 text-xl font-bold text-slate-900">
+            {formatNum(operations.avg_rating, 2)}{" "}
+            <span className="text-xs font-medium text-slate-400">/ 5</span>
           </p>
           <p className="mt-1 text-[11px] text-slate-500">
-            &gt; 60 min:{" "}
+            Acima de 60 min:{" "}
             <strong className="text-rose-700">
               {formatNum(operations.over_60m_avg_rating, 2)}
             </strong>
@@ -141,21 +159,32 @@ export function OperationsTab({ operations }: OperationsTabProps) {
         </article>
       </section>
 
-      {/* HEATMAP + CURVA DE IMPACTO */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <OpsHeatmapChart cells={operations.heatmap} />
-        <DelayImpactChart buckets={operations.delay_impact} />
-      </div>
+      {/* 3. MAPA DE CALOR DIA x HORA */}
+      <OperationsHeatmap cells={operations.heatmap} />
 
-      {/* ITENS GARGALO NA CHAPA */}
-      <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
-        <div className="mb-4">
-          <h3 className="text-sm font-semibold text-lume-graphite uppercase tracking-wide">
-            Itens que mais travam a cozinha no horário de pico
+      {/* 4. IMPACTO DO TEMPO TOTAL NO CANCELAMENTO E NOTA */}
+      <section className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs sm:p-5">
+        <div className="mb-2">
+          <h3 className="text-sm font-bold text-slate-900">
+            Impacto do tempo total no cancelamento e na nota
+          </h3>
+          <p className="text-xs text-slate-500">
+            Acima de 45 minutos totais, a taxa de cancelamento dispara e a
+            reputação cai.
+          </p>
+        </div>
+        <DelayImpactChart buckets={operations.delay_impact} />
+      </section>
+
+      {/* 5. ITENS QUE MAIS TRAVAM A COZINHA NO PICO */}
+      <section className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs sm:p-5">
+        <div className="mb-3.5">
+          <h3 className="text-sm font-bold text-slate-900">
+            Itens que mais travam a cozinha no pico
           </h3>
           <p className="text-xs text-slate-500">
             Participação de cada item nos pedidos de sexta e sábado cujo preparo
-            ultrapassou 22 minutos.
+            passou de 22 minutos.
           </p>
         </div>
 
@@ -163,23 +192,18 @@ export function OperationsTab({ operations }: OperationsTabProps) {
           {operations.bottleneck_items.map((item) => (
             <div
               key={item.item_id}
-              className="rounded-lg border border-slate-100 bg-slate-50/70 p-3.5"
+              className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-3"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
-                <div>
-                  <span className="font-semibold text-slate-900">
-                    {item.name}
-                  </span>
-                  <span className="ml-2 text-xs text-slate-500">
-                    Tempo base: {item.prep_time_min} min • {item.peak_orders}{" "}
-                    pedidos no pico
-                  </span>
-                </div>
-                <span className="font-bold text-rose-700">
+              <div className="flex items-baseline justify-between gap-2">
+                <h4 className="truncate text-xs font-bold text-slate-900 sm:text-sm">
+                  {item.name}
+                </h4>
+                <span className="shrink-0 text-xs font-extrabold text-rose-700">
                   {formatPct(item.share_of_delayed_orders_pct)} dos atrasos
                 </span>
               </div>
-              <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200">
+
+              <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-slate-200">
                 <div
                   className="h-full rounded-full bg-rose-600"
                   style={{
@@ -187,6 +211,11 @@ export function OperationsTab({ operations }: OperationsTabProps) {
                   }}
                 />
               </div>
+
+              <p className="mt-1.5 text-[11px] text-slate-500">
+                Tempo base: <strong className="text-slate-700">{formatMin(item.prep_time_min)}</strong> •{" "}
+                {item.peak_orders.toLocaleString("pt-BR")} pedidos no pico
+              </p>
             </div>
           ))}
         </div>
