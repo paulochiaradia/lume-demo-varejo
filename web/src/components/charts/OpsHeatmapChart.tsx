@@ -1,149 +1,66 @@
 import { useMemo, useState } from "react";
-import type { EChartsOption } from "echarts";
 import type { HeatmapCell } from "../../types/dashboard";
 import { formatMin, formatNum, formatPct } from "../../utils/format";
-import { EChartBox } from "./EChartBox";
 
-interface OpsHeatmapChartProps {
+interface OperationsHeatmapProps {
   cells: HeatmapCell[];
 }
 
-type HeatmapMetric = "prep" | "cancel";
+type HeatmapMode = "prep" | "cancel";
 
-const WEEKDAYS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
+function getCellTone(cell: HeatmapCell, mode: HeatmapMode): string {
+  if (mode === "prep") {
+    if (cell.avg_prep_min >= 22) return "bg-rose-600 text-white font-bold";
+    if (cell.avg_prep_min >= 17) return "bg-amber-400 text-amber-950 font-bold";
+    if (cell.avg_prep_min >= 14) return "bg-amber-100 text-amber-900 font-semibold";
+    return "bg-emerald-50 text-emerald-900 font-medium";
+  }
 
-export function OpsHeatmapChart({ cells }: OpsHeatmapChartProps) {
-  const [metric, setMetric] = useState<HeatmapMetric>("prep");
+  if (cell.cancel_rate_pct >= 12) return "bg-rose-600 text-white font-bold";
+  if (cell.cancel_rate_pct >= 7) return "bg-amber-400 text-amber-950 font-bold";
+  if (cell.cancel_rate_pct >= 4) return "bg-amber-100 text-amber-900 font-semibold";
+  return "bg-emerald-50 text-emerald-900 font-medium";
+}
 
-  const option = useMemo<EChartsOption>(() => {
-    const hours = Array.from(new Set(cells.map((c) => c.hour))).sort(
-      (a, b) => a - b
-    );
-    const hourLabels = hours.map((h) => `${h}h`);
-    const cellMap = new Map<string, HeatmapCell>();
-    cells.forEach((c) => cellMap.set(`${c.weekday}-${c.hour}`, c));
+export function OperationsHeatmap({ cells }: OperationsHeatmapProps) {
+  const [mode, setMode] = useState<HeatmapMode>("prep");
+  const [selectedCell, setSelectedCell] = useState<HeatmapCell | null>(null);
 
-    const data: [number, number, number][] = cells.map((c) => {
-      const xIdx = hours.indexOf(c.hour);
-      const yIdx = c.weekday;
-      const val = metric === "prep" ? c.avg_prep_min : c.cancel_rate_pct;
-      return [xIdx, yIdx, val];
-    });
+  const { weekdays, hours, cellMap } = useMemo(() => {
+    const wdMap = new Map<number, string>();
+    const hourSet = new Set<number>();
+    const lookup = new Map<string, HeatmapCell>();
 
-    const maxVal = Math.max(
-      ...data.map((d) => d[2]),
-      metric === "prep" ? 28 : 15
-    );
+    for (const c of cells) {
+      wdMap.set(c.weekday, c.weekday_label);
+      hourSet.add(c.hour);
+      lookup.set(`${c.weekday}-${c.hour}`, c);
+    }
 
-    return {
-      tooltip: {
-        position: "top",
-        backgroundColor: "#0f172a",
-        borderColor: "#1e293b",
-        textStyle: { color: "#f8fafc", fontSize: 12 },
-        formatter: (params: unknown) => {
-          const p = params as { value?: unknown };
-          const arr = Array.isArray(p.value) ? p.value : [];
-          const hour = hours[Number(arr[0])];
-          const wd = Number(arr[1]);
-          const cell = cellMap.get(`${wd}-${hour}`);
-          if (!cell) return "";
+    const sortedWeekdays = Array.from(wdMap.entries()).sort((a, b) => a[0] - b[0]);
+    const sortedHours = Array.from(hourSet).sort((a, b) => a - b);
 
-          const alertTag = cell.is_bottleneck
-            ? '<span style="color:#fb7185;font-weight:600"> • Gargalo</span>'
-            : "";
-
-          return [
-            `<div style="margin-bottom:4px"><strong>${cell.weekday_label} às ${cell.hour}h</strong>${alertTag}</div>`,
-            `<div>Pedidos (90d): <strong>${cell.orders.toLocaleString("pt-BR")}</strong></div>`,
-            `<div>Preparo médio: <strong>${formatMin(cell.avg_prep_min)}</strong></div>`,
-            `<div>Entrega média: <strong>${formatMin(cell.avg_delivery_min)}</strong></div>`,
-            `<div>Cancelamento: <strong style="color:#fbbf24">${formatPct(cell.cancel_rate_pct)}</strong></div>`,
-            `<div>Avaliação média: <strong>${formatNum(cell.avg_rating, 2)} / 5</strong></div>`,
-          ].join("");
-        },
-      },
-      grid: {
-        top: 12,
-        left: 8,
-        right: 16,
-        bottom: 52,
-        containLabel: true,
-      },
-      xAxis: {
-        type: "category",
-        data: hourLabels,
-        splitArea: { show: true },
-        axisLabel: { color: "#475569", fontSize: 11 },
-      },
-      yAxis: {
-        type: "category",
-        data: WEEKDAYS,
-        inverse: true,
-        splitArea: { show: true },
-        axisLabel: { color: "#475569", fontSize: 11 },
-      },
-      visualMap: {
-        min: metric === "prep" ? 10 : 0,
-        max: Number(maxVal.toFixed(1)),
-        calculable: false,
-        orient: "horizontal",
-        left: "center",
-        bottom: 4,
-        itemWidth: 12,
-        itemHeight: 140,
-        textStyle: { color: "#64748b", fontSize: 11 },
-        inRange: {
-          color: ["#ecfdf5", "#fef3c7", "#f59e0b", "#e11d48"],
-        },
-      },
-      series: [
-        {
-          name: metric === "prep" ? "Preparo (min)" : "Cancelamento (%)",
-          type: "heatmap",
-          data,
-          label: {
-            show: true,
-            fontSize: 11,
-            fontWeight: 600,
-            color: "#0f172a",
-            formatter: (params: unknown) => {
-              const p = params as { value?: unknown };
-              const val = Array.isArray(p.value) ? Number(p.value[2]) : 0;
-              return metric === "prep"
-                ? `${Math.round(val)}m`
-                : formatPct(val, 1);
-            },
-          },
-          emphasis: {
-            itemStyle: {
-              shadowBlur: 8,
-              shadowColor: "rgba(15, 23, 42, 0.25)",
-            },
-          },
-        },
-      ],
-    };
-  }, [cells, metric]);
+    return { weekdays: sortedWeekdays, hours: sortedHours, cellMap: lookup };
+  }, [cells]);
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+    <section className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs sm:p-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h3 className="text-sm font-semibold text-lume-graphite uppercase tracking-wide">
-            Mapa de Calor Operacional (Dia × Hora)
+          <h3 className="text-sm font-bold text-slate-900">
+            Mapa de calor da cozinha (dia × hora)
           </h3>
           <p className="text-xs text-slate-500">
-            Identifica em quais janelas a cozinha congestiona e gera cancelamentos.
+            Toque em qualquer horário para ver pedidos, preparo e cancelamentos.
           </p>
         </div>
 
-        <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs font-medium">
+        <div className="grid grid-cols-2 rounded-xl border border-slate-200 bg-slate-100 p-0.5 text-xs font-semibold sm:w-auto">
           <button
             type="button"
-            onClick={() => setMetric("prep")}
-            className={`rounded-md px-2.5 py-1 transition ${
-              metric === "prep"
+            onClick={() => setMode("prep")}
+            className={`rounded-lg px-3 py-1.5 transition ${
+              mode === "prep"
                 ? "bg-white text-lume-navy shadow-2xs"
                 : "text-slate-600 hover:text-slate-900"
             }`}
@@ -152,9 +69,9 @@ export function OpsHeatmapChart({ cells }: OpsHeatmapChartProps) {
           </button>
           <button
             type="button"
-            onClick={() => setMetric("cancel")}
-            className={`rounded-md px-2.5 py-1 transition ${
-              metric === "cancel"
+            onClick={() => setMode("cancel")}
+            className={`rounded-lg px-3 py-1.5 transition ${
+              mode === "cancel"
                 ? "bg-white text-lume-navy shadow-2xs"
                 : "text-slate-600 hover:text-slate-900"
             }`}
@@ -164,7 +81,104 @@ export function OpsHeatmapChart({ cells }: OpsHeatmapChartProps) {
         </div>
       </div>
 
-      <EChartBox option={option} className="h-80 w-full" />
+      {/* GRADE RESPONSIVA SEM ESTOURAR 393px */}
+      <div className="mt-3.5">
+        <div
+          className="grid gap-1"
+          style={{
+            gridTemplateColumns: `36px repeat(${hours.length}, minmax(0, 1fr))`,
+          }}
+        >
+          {/* Cabeçalho de horas */}
+          <div />
+          {hours.map((h) => (
+            <div
+              key={h}
+              className="pb-1 text-center text-[10px] font-semibold text-slate-500"
+            >
+              {h}h
+            </div>
+          ))}
+
+          {/* Linhas de dias */}
+          {weekdays.map(([wd, label]) => (
+            <div key={wd} className="contents">
+              <div className="flex items-center text-[11px] font-bold text-slate-600">
+                {label}
+              </div>
+              {hours.map((h) => {
+                const cell = cellMap.get(`${wd}-${h}`);
+                if (!cell) {
+                  return (
+                    <div
+                      key={`${wd}-${h}`}
+                      className="h-9 rounded-lg bg-slate-50"
+                    />
+                  );
+                }
+
+                const isSelected =
+                  selectedCell?.weekday === cell.weekday &&
+                  selectedCell?.hour === cell.hour;
+
+                return (
+                  <button
+                    key={`${wd}-${h}`}
+                    type="button"
+                    onClick={() => setSelectedCell(cell)}
+                    className={`flex h-9 items-center justify-center rounded-lg text-[11px] transition ${getCellTone(cell, mode)} ${
+                      isSelected ? "ring-2 ring-slate-900 ring-offset-1" : ""
+                    }`}
+                  >
+                    {mode === "prep"
+                      ? `${Math.round(cell.avg_prep_min)}m`
+                      : `${formatNum(cell.cancel_rate_pct, 0)}%`}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+
+        {/* LEGENDA COMPACTA */}
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-1">
+              <span className="h-2.5 w-2.5 rounded-sm bg-emerald-100 border border-emerald-300" />
+              Fluido
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="h-2.5 w-2.5 rounded-sm bg-amber-400" />
+              Atenção
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="h-2.5 w-2.5 rounded-sm bg-rose-600" />
+              Gargalo
+            </span>
+          </div>
+          <span>Vermelho: Sex e Sáb (20h–21h)</span>
+        </div>
+
+        {/* DETALHE DA CÉLULA TOCADA */}
+        {selectedCell && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700">
+            <span>
+              <strong className="text-slate-900">
+                {selectedCell.weekday_label} às {selectedCell.hour}h:
+              </strong>{" "}
+              {selectedCell.orders} pedidos (90d)
+            </span>
+            <span className="text-[11px]">
+              Preparo <strong>{formatMin(selectedCell.avg_prep_min)}</strong> •
+              Cancel.{" "}
+              <strong className="text-rose-700">
+                {formatPct(selectedCell.cancel_rate_pct)}
+              </strong>{" "}
+              • Nota <strong>{formatNum(selectedCell.avg_rating, 2)}</strong>
+            </span>
+          </div>
+        )}
+      </div>
     </section>
   );
 }
