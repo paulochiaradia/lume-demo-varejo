@@ -486,6 +486,76 @@ export interface CampaignSection {
   past_actions: SocialActionMetric[];
 }
 
+// --- ANÁLISES TEMPORAIS E PRIORIZAÇÃO ("ONDE ATACAR PRIMEIRO") ---
+
+export interface TemporalPeriodBucket {
+  period_id: string;
+  label: string;
+  start_date: string;
+  end_date: string;
+  completed_orders: number;
+  canceled_orders: number;
+  cancel_rate_pct: number;
+  gross_revenue_brl: number;
+  contribution_margin_brl: number;
+  contribution_margin_pct: number;
+  avg_ticket_brl: number;
+  avg_prep_min: number;
+  avg_rating: number;
+}
+
+export interface PeriodComparisonDelta {
+  metric_label: string;
+  recent_value: number;
+  previous_value: number;
+  delta_label: string;
+  favorable: boolean;
+}
+
+export type WeekdayGroupId = "mon_wed" | "thu" | "fri_sun";
+
+export interface WeekdayGroupMetric {
+  group_id: WeekdayGroupId;
+  label: string;
+  avg_daily_revenue_brl: number;
+  avg_daily_orders: number;
+  avg_prep_min: number;
+  cancel_rate_pct: number;
+}
+
+export type AttackCategoryType = "Estancar perdas" | "Crescer com margem";
+
+export type PillarId =
+  | "executive"
+  | "finance"
+  | "menu"
+  | "operations"
+  | "geomarketing"
+  | "campaign";
+
+export interface PriorityAttackItem {
+  rank: number;
+  id: string;
+  pillar: PillarId;
+  category_type: AttackCategoryType;
+  title: string;
+  proven_monthly_brl: number;
+  hypothesis_monthly_brl: number;
+  total_monthly_impact_brl: number;
+  headline_fact: string;
+  action_steps: string[];
+}
+
+
+export interface TemporalAnalyticsSection {
+  monthly_series: TemporalPeriodBucket[];
+  recent_30d: TemporalPeriodBucket;
+  previous_30d: TemporalPeriodBucket;
+  recent_vs_previous: PeriodComparisonDelta[];
+  weekday_groups: WeekdayGroupMetric[];
+  attack_priorities: PriorityAttackItem[];
+}
+
 // --- PAYLOAD RAIZ ---
 
 export interface DashboardPayload {
@@ -496,4 +566,5 @@ export interface DashboardPayload {
   operations: OperationsSection;
   geomarketing: GeomarketingSection;
   campaign: CampaignSection;
+  temporal: TemporalAnalyticsSection;
 }

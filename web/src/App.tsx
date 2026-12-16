@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   ChefHat,
+  FileDown,
   Flame,
   FlaskConical,
   Home,
@@ -16,7 +17,7 @@ import { GeomarketingTab } from "./tabs/GeomarketingTab";
 import { MenuTab } from "./tabs/MenuTab";
 import { OperationsTab } from "./tabs/OperationsTab";
 import { formatShortDate } from "./utils/format";
-
+import { generateDiagnosticPdf } from "./utils/pdfBibleGenerator";
 export type TabId =
   | "executive"
   | "campaign"
@@ -123,13 +124,15 @@ export default function App() {
       {/* HEADER COMPACTO (ESTILO APP NO MOBILE / BARRA COMPLETA NO DESKTOP) */}
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
         <div className="mx-auto max-w-6xl px-4 py-2.5 md:px-6 md:py-3">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-2.5">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-lume-navy text-xs font-bold tracking-tight text-white shadow-xs md:h-9 md:w-9 md:text-sm">
-                LU
-              </div>
+              <img
+  src="/lume-logo.png"
+  alt="Logo Lume"
+  className="h-8 w-8 shrink-0 object-contain md:h-9 md:w-9"
+/>
               <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <span className="text-xs font-extrabold tracking-wider text-lume-navy uppercase md:text-sm">
                     Lume
                   </span>
@@ -137,6 +140,18 @@ export default function App() {
                   <h1 className="truncate text-sm font-semibold text-slate-900 md:text-base">
                     {metadata.brand_name}
                   </h1>
+                  {metadata.is_simulated && (
+                    <span
+                      title="Dados simulados para demonstração"
+                      className="inline-flex shrink-0 items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 md:px-2.5 md:text-[11px]"
+                    >
+                      <FlaskConical className="h-3 w-3 text-lume-navy md:h-3.5 md:w-3.5" />
+                      <span className="md:hidden">Demo</span>
+                      <span className="hidden md:inline">
+                        Dados simulados • demonstração
+                      </span>
+                    </span>
+                  )}
                 </div>
                 <p className="truncate text-[11px] text-slate-500 md:text-xs">
                   {metadata.city}/{metadata.state} •{" "}
@@ -152,18 +167,15 @@ export default function App() {
               </div>
             </div>
 
-            {metadata.is_simulated && (
-              <span
-                title="Dados simulados para demonstração"
-                className="inline-flex shrink-0 items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-600 md:px-3 md:text-[11px]"
-              >
-                <FlaskConical className="h-3 w-3 text-lume-navy md:h-3.5 md:w-3.5" />
-                <span className="md:hidden">Demo</span>
-                <span className="hidden md:inline">
-                  Dados simulados • demonstração
-                </span>
-              </span>
-            )}
+            <button
+              type="button"
+              onClick={() => generateDiagnosticPdf(data, "complete")}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-lume-navy px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-lume-navy-dark"
+              title="Baixar diagnóstico completo em PDF (inclui recortes para Dono e Influenciador)"
+            >
+              <FileDown className="h-3.5 w-3.5" />
+              <span>PDF</span>
+            </button>
           </div>
 
           {/* NAVEGAÇÃO SUPERIOR APENAS NO DESKTOP */}

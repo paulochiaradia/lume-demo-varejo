@@ -1,7 +1,7 @@
 {
   "metadata": {
     "schema_version": "2.0.0",
-    "generated_at": "2026-12-15T17:22:30.624234Z",
+    "generated_at": "2026-12-16T16:09:19.780726Z",
     "brand_name": "Brava Artesanal",
     "is_simulated": true,
     "city": "Taubaté",
@@ -3105,6 +3105,218 @@
         "roi_multiple": 0.72,
         "status": "needs_adjustment",
         "takeaway": "Indício (1 ação): CPC R$ 1,25 (+38% vs. média) e conversão de 3,2% (média 6,5%): cozinha no pico, 14 pedidos em 440 cliques."
+      }
+    ]
+  },
+  "temporal": {
+    "monthly_series": [
+      {
+        "period_id": "bloco-1",
+        "label": "Bloco 1 (15/09–14/10)",
+        "start_date": "2026-09-15",
+        "end_date": "2026-10-14",
+        "completed_orders": 1855,
+        "canceled_orders": 122,
+        "cancel_rate_pct": 6.2,
+        "gross_revenue_brl": 146171.8,
+        "contribution_margin_brl": 53448.59,
+        "contribution_margin_pct": 36.6,
+        "avg_ticket_brl": 78.8,
+        "avg_prep_min": 15.4,
+        "avg_rating": 4.58
+      },
+      {
+        "period_id": "bloco-2",
+        "label": "Bloco 2 (15/10–13/11)",
+        "start_date": "2026-10-15",
+        "end_date": "2026-11-13",
+        "completed_orders": 1927,
+        "canceled_orders": 127,
+        "cancel_rate_pct": 6.2,
+        "gross_revenue_brl": 148839.6,
+        "contribution_margin_brl": 54255.64,
+        "contribution_margin_pct": 36.5,
+        "avg_ticket_brl": 77.24,
+        "avg_prep_min": 15.4,
+        "avg_rating": 4.57
+      },
+      {
+        "period_id": "bloco-3",
+        "label": "Bloco 3 (14/11–13/12)",
+        "start_date": "2026-11-14",
+        "end_date": "2026-12-13",
+        "completed_orders": 2013,
+        "canceled_orders": 149,
+        "cancel_rate_pct": 6.9,
+        "gross_revenue_brl": 158544.3,
+        "contribution_margin_brl": 56518.13,
+        "contribution_margin_pct": 35.6,
+        "avg_ticket_brl": 78.76,
+        "avg_prep_min": 15.7,
+        "avg_rating": 4.54
+      }
+    ],
+    "recent_30d": {
+      "period_id": "recent_30d",
+      "label": "Últimos 30 dias",
+      "start_date": "2026-11-14",
+      "end_date": "2026-12-13",
+      "completed_orders": 2013,
+      "canceled_orders": 149,
+      "cancel_rate_pct": 6.9,
+      "gross_revenue_brl": 158544.3,
+      "contribution_margin_brl": 56518.13,
+      "contribution_margin_pct": 35.6,
+      "avg_ticket_brl": 78.76,
+      "avg_prep_min": 15.7,
+      "avg_rating": 4.54
+    },
+    "previous_30d": {
+      "period_id": "previous_30d",
+      "label": "30 dias anteriores",
+      "start_date": "2026-10-15",
+      "end_date": "2026-11-13",
+      "completed_orders": 1927,
+      "canceled_orders": 127,
+      "cancel_rate_pct": 6.2,
+      "gross_revenue_brl": 148839.6,
+      "contribution_margin_brl": 54255.64,
+      "contribution_margin_pct": 36.5,
+      "avg_ticket_brl": 77.24,
+      "avg_prep_min": 15.4,
+      "avg_rating": 4.57
+    },
+    "recent_vs_previous": [
+      {
+        "metric_label": "Faturamento bruto",
+        "recent_value": 158544.3,
+        "previous_value": 148839.6,
+        "delta_label": "+6,5%",
+        "favorable": true
+      },
+      {
+        "metric_label": "Margem de contribuição",
+        "recent_value": 56518.13,
+        "previous_value": 54255.64,
+        "delta_label": "+4,2%",
+        "favorable": true
+      },
+      {
+        "metric_label": "Pedidos concluídos",
+        "recent_value": 2013.0,
+        "previous_value": 1927.0,
+        "delta_label": "+4,5%",
+        "favorable": true
+      },
+      {
+        "metric_label": "Ticket médio",
+        "recent_value": 78.76,
+        "previous_value": 77.24,
+        "delta_label": "+2,0%",
+        "favorable": true
+      },
+      {
+        "metric_label": "Taxa de cancelamento",
+        "recent_value": 6.9,
+        "previous_value": 6.2,
+        "delta_label": "+0,7 p.p.",
+        "favorable": false
+      },
+      {
+        "metric_label": "Preparo médio",
+        "recent_value": 15.7,
+        "previous_value": 15.4,
+        "delta_label": "+1,9%",
+        "favorable": false
+      }
+    ],
+    "weekday_groups": [
+      {
+        "group_id": "mon_wed",
+        "label": "Seg a Qua (folga / campanha)",
+        "avg_daily_revenue_brl": 3552.6,
+        "avg_daily_orders": 44.9,
+        "avg_prep_min": 12.6,
+        "cancel_rate_pct": 5.4
+      },
+      {
+        "group_id": "thu",
+        "label": "Quinta (transição)",
+        "avg_daily_revenue_brl": 4761.28,
+        "avg_daily_orders": 60.4,
+        "avg_prep_min": 12.5,
+        "cancel_rate_pct": 4.8
+      },
+      {
+        "group_id": "fri_sun",
+        "label": "Sex a Dom (pico / fim de semana)",
+        "avg_daily_revenue_brl": 6581.03,
+        "avg_daily_orders": 84.7,
+        "avg_prep_min": 17.7,
+        "cancel_rate_pct": 7.3
+      }
+    ],
+    "attack_priorities": [
+      {
+        "rank": 1,
+        "id": "prio-channel-and-freight",
+        "pillar": "finance",
+        "category_type": "Estancar perdas",
+        "title": "Travar cupons no prejuízo no iFood e corrigir frete deficitário",
+        "proven_monthly_brl": 1012.79,
+        "hypothesis_monthly_brl": 3944.23,
+        "total_monthly_impact_brl": 4957.02,
+        "headline_fact": "Vazamento de R$ 336,86/mês em pedidos negativos no iFood e R$ 675,93/mês de subsídio de frete em zonas críticas.",
+        "action_steps": [
+          "Bloquear cupons cumulativos em itens com margem negativa no iFood.",
+          "Exigir pedido mínimo ou reajustar taxa em bairros com saldo de frete negativo.",
+          "Migrar clientes recorrentes para o WhatsApp (+R$ 15,05/pedido)."
+        ]
+      },
+      {
+        "rank": 2,
+        "id": "prio-peak-delays",
+        "pillar": "operations",
+        "category_type": "Estancar perdas",
+        "title": "Reduzir gargalos no pico (sex/sáb) e pedidos acima de 60 min",
+        "proven_monthly_brl": 866.44,
+        "hypothesis_monthly_brl": 0.0,
+        "total_monthly_impact_brl": 866.44,
+        "headline_fact": "Cancelamento no pico chega a 11,2% e acima de 60 min vai a 24,6% (nota 3,21).",
+        "action_steps": [
+          "Antecipar mise en place de Costela Defumada 180g antes das 19h30.",
+          "Evitar impulsionar anúncios de aquisição nas janelas de pico da cozinha."
+        ]
+      },
+      {
+        "rank": 3,
+        "id": "prio-mon-wed-capacity",
+        "pillar": "campaign",
+        "category_type": "Crescer com margem",
+        "title": "Ativar dias ociosos (Seg–Qua) dentro do teto seguro da cozinha",
+        "proven_monthly_brl": 0.0,
+        "hypothesis_monthly_brl": 2446.97,
+        "total_monthly_impact_brl": 2446.97,
+        "headline_fact": "Teto seguro de +15 pedidos/hora (Seg a Qua • 18h às 24h) com preparo ≤ 15 min.",
+        "action_steps": [
+          "Rodar campanhas de parceiros e bairro líder apenas de segunda a quarta.",
+          "Restringir validade do cupom às faixas horárias sem fila na chapa."
+        ]
+      },
+      {
+        "rank": 4,
+        "id": "prio-whatsapp-cross-sell",
+        "pillar": "menu",
+        "category_type": "Crescer com margem",
+        "title": "Puxar adicionais de alta margem no fechamento do WhatsApp",
+        "proven_monthly_brl": 0.0,
+        "hypothesis_monthly_brl": 656.37,
+        "total_monthly_impact_brl": 656.37,
+        "headline_fact": "Par líder Brava Duplo Bacon → Batata Cheddar & Bacon tem 42,8% de adesão no WhatsApp contra 56,6% no geral.",
+        "action_steps": [
+          "Oferecer batatas e bebidas de alta margem antes de confirmar o pedido.",
+          "Medir impacto líquido já descontando eventuais cupons promocionais."
+        ]
       }
     ]
   }

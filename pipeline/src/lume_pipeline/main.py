@@ -19,6 +19,7 @@ from lume_pipeline.generators.orders_generator import (
 )
 from lume_pipeline.models.config import load_domain_config
 from lume_pipeline.utils.formatting import fmt_brl, fmt_brl_compact, fmt_pct
+from lume_pipeline.analytics.temporal import analyze_temporal
 
 
 def run_pipeline(
@@ -49,7 +50,17 @@ def run_pipeline(
         menu=menu,
         operations=operations,
         geomarketing=geomarketing,
-    )campaignFormulas.ts
+    )
+
+    temporal = analyze_temporal(
+        orders_df=orders_df,
+        executive=executive,
+        finance=finance,
+        menu=menu,
+        operations=operations,
+        geomarketing=geomarketing,
+        campaign=campaign,
+    )
 
     dates = pd.to_datetime(orders_df["order_date"])
     metadata = DashboardMetadata(
@@ -73,6 +84,7 @@ def run_pipeline(
         operations=operations,
         geomarketing=geomarketing,
         campaign=campaign,
+        temporal=temporal,
     )
 
     saved_path = export_dashboard_json(payload, output_path=output_json)

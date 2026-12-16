@@ -499,6 +499,71 @@ class CampaignSection(StrictModel):
     attribution_summary: SocialAttributionSummary
     past_actions: list[SocialActionMetric]
 
+    # --- ANÁLISES TEMPORAIS E PRIORIZAÇÃO ("ONDE ATACAR PRIMEIRO") ---
+
+
+class TemporalPeriodBucket(StrictModel):
+    period_id: str
+    label: str
+    start_date: date
+    end_date: date
+    completed_orders: int = Field(ge=0)
+    canceled_orders: int = Field(ge=0)
+    cancel_rate_pct: float = Field(ge=0)
+    gross_revenue_brl: float = Field(ge=0)
+    contribution_margin_brl: float
+    contribution_margin_pct: float
+    avg_ticket_brl: float = Field(ge=0)
+    avg_prep_min: float = Field(ge=0)
+    avg_rating: float = Field(ge=0)
+
+
+class PeriodComparisonDelta(StrictModel):
+    metric_label: str
+    recent_value: float
+    previous_value: float
+    delta_label: str
+    favorable: bool
+
+
+class WeekdayGroupMetric(StrictModel):
+    group_id: Literal["mon_wed", "thu", "fri_sun"]
+    label: str
+    avg_daily_revenue_brl: float = Field(ge=0)
+    avg_daily_orders: float = Field(ge=0)
+    avg_prep_min: float = Field(ge=0)
+    cancel_rate_pct: float = Field(ge=0)
+    
+PillarId = Literal[
+    "executive",
+    "finance",
+    "menu",
+    "operations",
+    "geomarketing",
+    "campaign",
+]
+
+
+class PriorityAttackItem(StrictModel):
+    rank: int = Field(ge=1)
+    id: str
+    pillar: PillarId
+    category_type: Literal["Estancar perdas", "Crescer com margem"]
+    title: str
+    proven_monthly_brl: float = Field(ge=0)
+    hypothesis_monthly_brl: float = Field(ge=0)
+    total_monthly_impact_brl: float = Field(ge=0)
+    headline_fact: str
+    action_steps: list[str]
+
+class TemporalAnalyticsSection(StrictModel):
+    monthly_series: list[TemporalPeriodBucket]
+    recent_30d: TemporalPeriodBucket
+    previous_30d: TemporalPeriodBucket
+    recent_vs_previous: list[PeriodComparisonDelta]
+    weekday_groups: list[WeekdayGroupMetric]
+    attack_priorities: list[PriorityAttackItem]
+
 
 # --- PAYLOAD RAIZ ---
 
@@ -511,3 +576,4 @@ class DashboardPayload(StrictModel):
     operations: OperationsSection
     geomarketing: GeomarketingSection
     campaign: CampaignSection
+    temporal: TemporalAnalyticsSection
