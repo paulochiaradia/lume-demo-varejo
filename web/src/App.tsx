@@ -6,11 +6,9 @@ import {
   FlaskConical,
   Home,
   MapPin,
-  Megaphone,
   Wallet,
 } from "lucide-react";
 import { useDashboardData } from "./hooks/useDashboardData";
-import { CampaignTab } from "./tabs/CampaignTab";
 import { ExecutiveTab } from "./tabs/ExecutiveTab";
 import { FinanceTab } from "./tabs/FinanceTab";
 import { GeomarketingTab } from "./tabs/GeomarketingTab";
@@ -20,7 +18,6 @@ import { formatShortDate } from "./utils/format";
 import { generateDiagnosticPdf } from "./utils/pdfBibleGenerator";
 export type TabId =
   | "executive"
-  | "campaign"
   | "finance"
   | "menu"
   | "operations"
@@ -39,12 +36,6 @@ const NAV_ITEMS: NavItem[] = [
     shortLabel: "Início",
     desktopLabel: "Início",
     icon: Home,
-  },
-  {
-    id: "campaign",
-    shortLabel: "Campanha",
-    desktopLabel: "Campanhas",
-    icon: Megaphone,
   },
   {
     id: "finance",
@@ -220,8 +211,6 @@ export default function App() {
           />
         )}
 
-        {activeTab === "campaign" && <CampaignTab campaign={campaign} />}
-
         {activeTab === "finance" && <FinanceTab finance={finance} />}
 
         {activeTab === "menu" && <MenuTab menu={menu} />}
@@ -240,43 +229,43 @@ export default function App() {
         aria-label="Navegação inferior"
         className="fixed right-0 bottom-0 left-0 z-40 border-t border-slate-200/90 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(15,23,42,0.06)] backdrop-blur-md md:hidden"
       >
-        <div className="grid grid-cols-6 px-1 pt-1.5 pb-2">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const isActive = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => handleSelectTab(item.id)}
-                aria-current={isActive ? "page" : undefined}
-                className="flex min-w-0 flex-col items-center justify-center gap-1 px-0.5 py-0.5 transition-colors"
-              >
-                <span
-                  className={`flex h-7 w-10 items-center justify-center rounded-full transition-colors ${
-                    isActive
-                      ? "bg-lume-navy/12 text-lume-navy"
-                      : "text-slate-400"
-                  }`}
-                >
-                  <Icon
-                    className="h-[18px] w-[18px]"
-                    strokeWidth={isActive ? 2.4 : 1.9}
-                  />
-                </span>
-                <span
-                  className={`max-w-full truncate text-[10px] leading-none ${
-                    isActive
-                      ? "font-bold text-lume-navy"
-                      : "font-medium text-slate-500"
-                  }`}
-                >
-                  {item.shortLabel}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+        <div className="grid w-full grid-cols-5 px-1 pt-1.5 pb-2">
+  {NAV_ITEMS.map((item) => {
+    const Icon = item.icon;
+    const isActive = activeTab === item.id;
+    return (
+      <button
+        key={item.id}
+        type="button"
+        onClick={() => handleSelectTab(item.id)}
+        aria-current={isActive ? "page" : undefined}
+        className="flex min-w-0 flex-col items-center justify-center gap-1 px-0.5 py-0.5 transition-colors"
+      >
+        <span
+          className={`flex h-7 w-10 items-center justify-center rounded-full transition-colors ${
+            isActive
+              ? "bg-lume-navy/12 text-lume-navy"
+              : "text-slate-400"
+          }`}
+        >
+          <Icon
+            className="h-[18px] w-[18px]"
+            strokeWidth={isActive ? 2.4 : 1.9}
+          />
+        </span>
+        <span
+          className={`max-w-full truncate text-[10px] leading-none ${
+            isActive
+              ? "font-bold text-lume-navy"
+              : "font-medium text-slate-500"
+          }`}
+        >
+          {item.shortLabel}
+        </span>
+      </button>
+    );
+  })}
+</div>
       </nav>
     </div>
   );
